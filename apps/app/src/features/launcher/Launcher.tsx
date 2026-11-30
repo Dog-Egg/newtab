@@ -877,7 +877,7 @@ function AddBookmarkButton({ onClick }: { onClick: () => void }) {
       type="button"
       aria-label={t("launcher.addBookmark")}
       onClick={onClick}
-      className="group flex w-full flex-col items-center rounded-[30px] text-center text-white outline-none transition hover:scale-[1.03] focus-visible:ring-4 focus-visible:ring-white/70"
+      className="group flex w-full flex-col items-center rounded-[30px] text-center text-white outline-none transition focus-visible:ring-4 focus-visible:ring-white/70"
       style={{ width: scaledPixels(88), gap: scaledPixels(8) }}
     >
       <span
