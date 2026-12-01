@@ -1,60 +1,55 @@
 import { platform } from "@platform";
 import { wallpapersSchema, type StoredWallpaper } from "./schema";
 
-const WALLPAPERS_STORAGE_KEY = "wallpapers";
+const storageKey = "wallpapers";
+const randomWallpaperLock = "wallpapers:random";
+let pendingWrite = Promise.resolve();
 
-async function readWallpaper() {
-  return wallpapersSchema.parse(
-    await platform.localStorage.read(WALLPAPERS_STORAGE_KEY),
-  );
+export async function readStoredWallpaper() {
+  return wallpapersSchema.parse(await platform.localStorage.read(storageKey));
 }
 
 export async function readInitialWallpaper() {
   try {
-    return await readWallpaper();
+    return await readStoredWallpaper();
   } catch (error) {
-    console.error("Failed to read wallpaper", error);
+    console.error("[wallpapers] Failed to read saved wallpaper", error);
     return wallpapersSchema.parse(undefined);
   }
 }
 
-export function syncWallpaperStorage(
-  onChange: (wallpaper: StoredWallpaper) => void,
+export async function withRandomWallpaperLock(run: () => Promise<void>) {
+  await navigator.locks?.request(
+    randomWallpaperLock,
+    { ifAvailable: true },
+    (lock) => (lock ? run() : undefined),
+  );
+}
+
+export function updateStoredWallpaper(
+  update: (current: StoredWallpaper) => Partial<StoredWallpaper> | undefined,
 ) {
-  let pendingSave: Promise<void> | undefined;
-  let readRevision = 0;
+  async function write() {
+    const current = await readStoredWallpaper();
+    const patch = update(current);
+    if (!patch) return;
 
-  function refresh() {
-    if (pendingSave) return;
-
-    const revision = ++readRevision;
-    void readWallpaper().then(
-      (wallpaper) => {
-        if (!pendingSave && revision === readRevision) onChange(wallpaper);
-      },
-      (error: unknown) => console.error("Failed to read wallpaper", error),
-    );
+    const { url, overlayOpacity, autoSwitch } = { ...current, ...patch };
+    await platform.localStorage.write(storageKey, {
+      ...(url !== undefined ? { url } : {}),
+      overlayOpacity,
+      ...(autoSwitch ? { autoSwitch } : {}),
+    });
+    return patch;
   }
 
-  platform.localStorage.subscribe(WALLPAPERS_STORAGE_KEY, refresh);
+  // Keep read/merge/write atomic across tabs without blocking edits during image requests.
+  if (navigator.locks) return navigator.locks.request(storageKey, write);
 
-  return function saveWallpaper(wallpaper: StoredWallpaper) {
-    // Serialize writes and skip snapshots superseded before their write starts.
-    const save = (pendingSave ?? Promise.resolve())
-      .then(() => {
-        if (pendingSave === save) {
-          return platform.localStorage.write(WALLPAPERS_STORAGE_KEY, wallpaper);
-        }
-      })
-      .catch((error: unknown) =>
-        console.error("Failed to save wallpaper", error),
-      );
-    pendingSave = save;
-
-    void save.then(() => {
-      if (pendingSave !== save) return;
-      pendingSave = undefined;
-      refresh();
-    });
-  };
+  const nextWrite = pendingWrite.then(write);
+  pendingWrite = nextWrite.then(
+    () => {},
+    () => {},
+  );
+  return nextWrite;
 }

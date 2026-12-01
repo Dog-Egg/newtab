@@ -35,4 +35,15 @@ describe("wallpapersSchema", () => {
       overlayOpacity: DEFAULT_OVERLAY_OPACITY,
     });
   });
+
+  it("accepts valid intervals independently of the selector presets", () => {
+    const autoSwitch = { intervalMs: 90 * 60 * 1000, nextSwitchAt: 12_000_000 };
+    expect(wallpapersSchema.parse({ autoSwitch }).autoSwitch).toEqual(
+      autoSwitch,
+    );
+    expect(
+      wallpapersSchema.parse({ autoSwitch: { ...autoSwitch, intervalMs: 0 } })
+        .autoSwitch,
+    ).toBeUndefined();
+  });
 });

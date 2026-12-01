@@ -14,6 +14,7 @@ import { Settings } from "../settings/Settings";
 import { RandomWallpaperButton } from "./RandomWallpaperButton";
 import { DEFAULT_OVERLAY_OPACITY, type StoredWallpaper } from "./schema";
 import { useWallpapersStore } from "./store";
+import { createTestLockManager } from "./test-lock-manager";
 import { WallpaperBackground } from "./WallpaperBackground";
 
 const storage = vi.hoisted((): { wallpaper?: StoredWallpaper } => ({}));
@@ -22,6 +23,7 @@ const images: HTMLImageElement[] = [];
 const firstUrl = "https://example.com/first.jpg";
 const secondUrl = "https://example.com/second.jpg";
 const pageCountKey = "wallhaven.toplist.1w.page-count";
+let locks: ReturnType<typeof createTestLockManager>;
 
 vi.mock("@platform", () => ({
   platform: {
@@ -52,6 +54,11 @@ vi.mock("./gallery/WallpaperGallery", () => ({
 }));
 
 beforeEach(() => {
+  locks = createTestLockManager();
+  Object.defineProperty(navigator, "locks", {
+    configurable: true,
+    value: locks,
+  });
   pageCountCache.clear();
   images.length = 0;
   vi.stubGlobal("Image", function () {
@@ -64,7 +71,10 @@ beforeEach(() => {
 afterEach(async () => {
   cleanup();
   useWallpapersStore.getState().restoreDefaultWallpaper();
-  await waitFor(() => expect(storage.wallpaper?.url).toBeUndefined());
+  await locks.request("wallpapers", () =>
+    expect(storage.wallpaper?.url).toBeUndefined(),
+  );
+  await locks.request("wallpapers:random", () => {});
   useWallpapersStore.setState({
     history: useWallpapersStore.getInitialState().history,
   });
@@ -91,6 +101,31 @@ function wallpaper(id: string) {
     thumbs: { large: `https://th.wallhaven.cc/lg/${id}.jpg` },
   };
 }
+
+it("offers only off and fixed presets from one hour to seven days", async () => {
+  render(<Settings />);
+  clickButton("settings.wallpaper");
+  const select = screen.getByRole<HTMLSelectElement>("combobox", {
+    name: "settings.wallpaperAutoSwitch.label",
+  });
+  const hourMs = 60 * 60 * 1000;
+  expect([...select.options].map(({ value }) => value)).toEqual([
+    "",
+    ...[1, 3, 6, 12, 24, 72, 168].map((hours) => String(hours * hourMs)),
+  ]);
+  expect(select.value).toBe("");
+
+  fireEvent.change(select, { target: { value: String(hourMs) } });
+  await waitFor(() => expect(select.value).toBe(String(hourMs)));
+  expect(storage.wallpaper?.autoSwitch).toEqual({
+    intervalMs: hourMs,
+    nextSwitchAt: expect.any(Number),
+  });
+
+  fireEvent.change(select, { target: { value: "" } });
+  await waitFor(() => expect(select.value).toBe(""));
+  expect(storage.wallpaper?.autoSwitch).toBeUndefined();
+});
 
 it("picks from a later popular page and reuses the total after a remount", async () => {
   const current = wallpaper("aa1111");
@@ -236,9 +271,7 @@ it("keeps a random request across button remounts and cancels it on manual selec
   render(<RandomWallpaperButton />);
   const button = screen.getByRole("button", { name: "app.randomWallpaper" });
   expect(button).toHaveProperty("disabled", true);
-  act(() =>
-    useWallpapersStore.getState().updateWallpaper({ overlayOpacity: 0.6 }),
-  );
+  act(() => useWallpapersStore.getState().setOverlayOpacity(0.6));
   expect(signal?.aborted).toBe(false);
 
   act(() => useWallpapersStore.getState().applyImage(manualUrl, "custom"));

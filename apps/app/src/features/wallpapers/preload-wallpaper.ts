@@ -4,7 +4,7 @@ export const DEFAULT_WALLPAPER_URL =
 
 let latest: { url: string; ready: Promise<boolean> } | undefined;
 
-export function preloadWallpaper(url: string): Promise<boolean> {
+function loadWallpaper(url: string): Promise<boolean> {
   if (latest?.url === url) return latest.ready;
 
   const ready = new Promise<void>((resolve, reject) => {
@@ -23,4 +23,23 @@ export function preloadWallpaper(url: string): Promise<boolean> {
 
   latest = { url, ready };
   return ready;
+}
+
+export function preloadWallpaper(
+  url: string,
+  signal?: AbortSignal,
+): Promise<boolean> {
+  if (signal?.aborted) return Promise.resolve(false);
+  const ready = loadWallpaper(url);
+  if (!signal) return ready;
+
+  // Cancel this wait without interrupting another consumer of the cached image.
+  return new Promise((resolve) => {
+    const abort = () => resolve(false);
+    signal.addEventListener("abort", abort, { once: true });
+    void ready.then((loaded) => {
+      signal.removeEventListener("abort", abort);
+      resolve(loaded);
+    });
+  });
 }

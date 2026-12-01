@@ -3,6 +3,7 @@ import clsx from "clsx";
 import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { RangeSlider } from "../../components/RangeSlider";
+import { AutoSwitchSelect } from "./AutoSwitchSelect";
 import { CustomWallpaperUrl } from "./CustomWallpaperUrl";
 import { hasWallpaperGallery } from "./gallery/api";
 import { WallpaperGallery } from "./gallery/WallpaperGallery";
@@ -26,7 +27,9 @@ export function WallpaperSettings() {
   const { url, overlayOpacity } = useWallpapersStore(
     (state) => state.wallpaper,
   );
-  const updateWallpaper = useWallpapersStore((state) => state.updateWallpaper);
+  const setOverlayOpacity = useWallpapersStore(
+    (state) => state.setOverlayOpacity,
+  );
   const application = useWallpapersStore((state) => state.imageApplication);
   const applyImage = useWallpapersStore((state) => state.applyImage);
   const canGoBack = useWallpapersStore((state) =>
@@ -131,9 +134,10 @@ export function WallpaperSettings() {
             minLabel={t("settings.light")}
             maxLabel={t("settings.dark")}
             defaultValue={DEFAULT_OVERLAY_OPACITY}
-            onChange={(value) => updateWallpaper({ overlayOpacity: value })}
+            onChange={setOverlayOpacity}
           />
         </div>
+        {hasWallpaperGallery && <AutoSwitchSelect />}
       </div>
 
       {hasWallpaperGallery && (

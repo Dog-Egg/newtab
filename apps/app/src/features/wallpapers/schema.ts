@@ -9,6 +9,11 @@ export const wallpaperUrlSchema = z.pipe(
   z.transform((value) => new URL(value).toString()),
 );
 
+const autoSwitchSchema = z.object({
+  intervalMs: z.int().check(z.positive()),
+  nextSwitchAt: z.int().check(z.nonnegative()),
+});
+
 export const wallpapersSchema = z.pipe(
   z.transform((value) =>
     value && typeof value === "object" && !Array.isArray(value) ? value : {},
@@ -21,6 +26,7 @@ export const wallpapersSchema = z.pipe(
         .check(z.minimum(MIN_OVERLAY_OPACITY), z.maximum(MAX_OVERLAY_OPACITY)),
       DEFAULT_OVERLAY_OPACITY,
     ),
+    autoSwitch: z.catch(z.optional(autoSwitchSchema), undefined),
   }),
 );
 
