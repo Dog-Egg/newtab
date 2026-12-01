@@ -70,7 +70,6 @@ export const zhCN = {
       retry: "重试",
     },
     imageUrl: "自定义图片地址",
-    restoreDefault: "恢复默认",
     apply: "应用",
     imageOverlay: "图片遮罩",
     imageOverlayIntensity: "图片遮罩强度",

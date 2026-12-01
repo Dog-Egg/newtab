@@ -1,6 +1,6 @@
 import { useState } from "react";
 import clsx from "clsx";
-import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { RangeSlider } from "../../components/RangeSlider";
 import { AutoSwitchSelect } from "./AutoSwitchSelect";
@@ -12,11 +12,7 @@ import {
   MAX_OVERLAY_OPACITY,
   MIN_OVERLAY_OPACITY,
 } from "./schema";
-import {
-  canNavigateHistory,
-  isWallpaperChangePending,
-  useWallpapersStore,
-} from "./store";
+import { canNavigateHistory, useWallpapersStore } from "./store";
 import styles from "./WallpaperSettings.module.css";
 
 const iconButtonClass =
@@ -39,13 +35,8 @@ export function WallpaperSettings() {
     canNavigateHistory(state, 1),
   );
   const navigateHistory = useWallpapersStore((state) => state.navigateHistory);
-  const restoreDefaultWallpaper = useWallpapersStore(
-    (state) => state.restoreDefaultWallpaper,
-  );
   const [scrollRoot, setScrollRoot] = useState<HTMLDivElement | null>(null);
 
-  const isDefault =
-    url === undefined && overlayOpacity === DEFAULT_OVERLAY_OPACITY;
   const customApplication =
     application?.input === "custom" ? application : null;
 
@@ -82,16 +73,6 @@ export function WallpaperSettings() {
               onClick={() => navigateHistory(1)}
             >
               <ArrowRight className="size-4" aria-hidden="true" />
-            </button>
-            <button
-              className={iconButtonClass}
-              type="button"
-              aria-label={t("settings.restoreDefault")}
-              title={t("settings.restoreDefault")}
-              disabled={isDefault && !isWallpaperChangePending(application)}
-              onClick={restoreDefaultWallpaper}
-            >
-              <RotateCcw className="size-4" aria-hidden="true" />
             </button>
           </div>
         </div>

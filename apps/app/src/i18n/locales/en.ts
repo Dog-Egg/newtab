@@ -72,7 +72,6 @@ export const en = {
       retry: "Retry",
     },
     imageUrl: "Custom image URL",
-    restoreDefault: "Restore default",
     apply: "Apply",
     imageOverlay: "Image overlay",
     imageOverlayIntensity: "Image overlay intensity",

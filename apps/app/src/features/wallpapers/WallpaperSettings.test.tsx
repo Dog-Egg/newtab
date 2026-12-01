@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Settings } from "../settings/Settings";
 import { RandomWallpaperButton } from "./RandomWallpaperButton";
-import { DEFAULT_OVERLAY_OPACITY, type StoredWallpaper } from "./schema";
+import type { StoredWallpaper } from "./schema";
 import { useWallpapersStore } from "./store";
 import { createTestLockManager } from "./test-lock-manager";
 import { WallpaperBackground } from "./WallpaperBackground";
@@ -70,14 +70,10 @@ beforeEach(() => {
 
 afterEach(async () => {
   cleanup();
-  useWallpapersStore.getState().restoreDefaultWallpaper();
-  await locks.request("wallpapers", () =>
-    expect(storage.wallpaper?.url).toBeUndefined(),
-  );
   await locks.request("wallpapers:random", () => {});
-  useWallpapersStore.setState({
-    history: useWallpapersStore.getInitialState().history,
-  });
+  await locks.request("wallpapers", () => {});
+  storage.wallpaper = undefined;
+  useWallpapersStore.setState(useWallpapersStore.getInitialState());
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -174,6 +170,7 @@ it("picks from a later popular page and reuses the total after a remount", async
   clickButton("app.randomWallpaper");
   await waitFor(() => expect(images[2]?.src).toBe(currentUrl));
   expect(requestedPages(fetchMock.mock.calls)).toEqual(["3"]);
+  await act(async () => fireEvent.load(images[2]));
 });
 
 function requestedPages(calls: [string][]) {
@@ -216,6 +213,7 @@ it.each([
     expect(
       (pageCountCache.get(pageCountKey) as { updatedAt: number }).updatedAt,
     ).toBeGreaterThanOrEqual(now);
+    await act(async () => fireEvent.load(images[0]));
   },
 );
 
@@ -384,7 +382,7 @@ it("fades in the initial and replacement wallpapers and ignores superseded loads
   expect(getLayers()[0]).toBe(fadingLayer);
 });
 
-it("discards superseded images and allows restoring defaults while the first wallpaper is loading", async () => {
+it("discards a pending custom image when a gallery image is selected", async () => {
   render(<Settings />);
   clickButton("settings.wallpaper");
   submitUrl(firstUrl);
@@ -398,14 +396,11 @@ it("discards superseded images and allows restoring defaults while the first wal
     url: secondUrl,
   });
 
-  clickButton("settings.restoreDefault");
   await act(async () => {
     fireEvent.load(images[1]);
   });
   expect(useWallpapersStore.getState().imageApplication).toBeNull();
-  expect(useWallpapersStore.getState().wallpaper).toEqual({
-    overlayOpacity: DEFAULT_OVERLAY_OPACITY,
-  });
+  expect(useWallpapersStore.getState().wallpaper.url).toBe(secondUrl);
 });
 
 it("navigates wallpaper history and replaces the forward entries after a new selection", async () => {
@@ -423,16 +418,11 @@ it("navigates wallpaper history and replaces the forward entries after a new sel
   const forward = screen.getByRole<HTMLButtonElement>("button", {
     name: "settings.wallpaperForward",
   });
-  const restore = screen.getByRole<HTMLButtonElement>("button", {
-    name: "settings.restoreDefault",
-  });
   expect(back.disabled).toBe(true);
   expect(forward.disabled).toBe(true);
-  expect(restore.disabled).toBe(true);
 
   submitUrl(first);
   await loadLatestImage();
-  expect(restore.disabled).toBe(false);
   submitUrl(second);
   await loadLatestImage();
   fireEvent.change(
