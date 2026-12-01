@@ -278,7 +278,7 @@ it("keeps loading across section changes and applies the image while the section
   await waitFor(() => expect(storage.wallpaper?.url).toBe(firstUrl));
 });
 
-it("preloads the replacement URL once and fades it in even if the old image loads later", async () => {
+it("fades in the initial and replacement wallpapers and ignores superseded loads", async () => {
   const slowUrl = "https://example.com/slow.jpg";
   const { container } = render(
     <>
@@ -292,9 +292,19 @@ it("preloads the replacement URL once and fades it in even if the old image load
         ":scope > :first-child > img",
       ),
     );
+  expect(getLayers()).toHaveLength(0);
+  expect(images).toHaveLength(1);
+  await act(async () => fireEvent.load(images[0]));
+
   const [initialLayer] = getLayers();
   expect(initialLayer.getAttribute("decoding")).toBe("async");
-  expect(images).toHaveLength(0);
+  expect(initialLayer.classList.contains("animate-fade-in")).toBe(true);
+  // React uses the WebKit event in jsdom, where AnimationEvent is unavailable.
+  const finishFade = (layer: HTMLImageElement) =>
+    fireEvent(layer, new Event("webkitAnimationEnd", { bubbles: true }));
+  finishFade(initialLayer);
+  expect(getLayers()[0]).toBe(initialLayer);
+  expect(initialLayer.classList.contains("animate-fade-in")).toBe(false);
 
   clickButton("settings.wallpaper");
   submitUrl(slowUrl);
@@ -307,11 +317,11 @@ it("preloads the replacement URL once and fades it in even if the old image load
     screen.getByRole<HTMLButtonElement>("button", { name: "common.loading" })
       .disabled,
   ).toBe(true);
-  expect(images).toHaveLength(1);
+  expect(images).toHaveLength(2);
 
   submitUrl(secondUrl);
-  expect(images).toHaveLength(2);
-  expect(images[1].src).toBe(secondUrl);
+  expect(images).toHaveLength(3);
+  expect(images[2].src).toBe(secondUrl);
 
   fireEvent.change(input, { target: { value: "not a URL" } });
   expect(
@@ -320,7 +330,7 @@ it("preloads the replacement URL once and fades it in even if the old image load
   ).toBe(true);
 
   await act(async () => {
-    fireEvent.load(images[1]);
+    fireEvent.load(images[2]);
   });
   await waitFor(() => expect(storage.wallpaper?.url).toBe(secondUrl));
 
@@ -328,12 +338,12 @@ it("preloads the replacement URL once and fades it in even if the old image load
   expect(activeLayer).toBe(initialLayer);
   expect(fadingLayer.src).toBe(secondUrl);
   expect(fadingLayer.getAttribute("decoding")).toBe("async");
-  expect(images).toHaveLength(2);
-  // React uses the WebKit event in jsdom, where AnimationEvent is unavailable.
-  fireEvent(fadingLayer, new Event("webkitAnimationEnd", { bubbles: true }));
+  expect(fadingLayer.classList.contains("animate-fade-in")).toBe(true);
+  expect(images).toHaveLength(3);
+  finishFade(fadingLayer);
 
   await act(async () => {
-    fireEvent.load(images[0]);
+    fireEvent.load(images[1]);
   });
   expect(useWallpapersStore.getState().wallpaper.url).toBe(secondUrl);
   expect(storage.wallpaper?.url).toBe(secondUrl);

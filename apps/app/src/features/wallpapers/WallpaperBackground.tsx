@@ -1,72 +1,51 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import clsx from "clsx";
 import { DEFAULT_WALLPAPER_URL, preloadWallpaper } from "./preload-wallpaper";
 import { useWallpapersStore } from "./store";
-
-type WallpaperRequest = {
-  url: string;
-};
 
 export function WallpaperBackground() {
   const { url, overlayOpacity } = useWallpapersStore(
     (state) => state.wallpaper,
   );
   const wallpaperUrl = url ?? DEFAULT_WALLPAPER_URL;
-  const wallpaperRequest = useMemo<WallpaperRequest>(
-    () => ({ url: wallpaperUrl }),
-    [wallpaperUrl],
-  );
-  // 首次渲染直接展示当前壁纸，后续切换时才预加载并淡入。
-  const [activeWallpaperUrl, setActiveWallpaperUrl] = useState(wallpaperUrl);
-  const [pendingWallpaperRequest, setPendingWallpaperRequest] =
-    useState<WallpaperRequest | null>(null);
+  const [activeUrl, setActiveUrl] = useState<string>();
+  const [readyUrl, setReadyUrl] = useState<string>();
 
   useEffect(() => {
-    if (activeWallpaperUrl === wallpaperUrl) return;
+    if (activeUrl === wallpaperUrl) return;
 
     let canceled = false;
     void preloadWallpaper(wallpaperUrl).then((loaded) => {
-      if (loaded && !canceled) setPendingWallpaperRequest(wallpaperRequest);
+      if (loaded && !canceled) setReadyUrl(wallpaperUrl);
     });
     return () => {
       canceled = true;
     };
-  }, [activeWallpaperUrl, wallpaperRequest, wallpaperUrl]);
+  }, [activeUrl, wallpaperUrl]);
 
-  const completeWallpaperFade = useCallback(() => {
-    if (
-      !pendingWallpaperRequest ||
-      pendingWallpaperRequest !== wallpaperRequest
-    ) {
-      return;
-    }
-
-    setActiveWallpaperUrl(pendingWallpaperRequest.url);
-    setPendingWallpaperRequest(null);
-  }, [pendingWallpaperRequest, wallpaperRequest]);
-
-  const pendingWallpaperUrl =
-    pendingWallpaperRequest === wallpaperRequest ? wallpaperRequest.url : null;
+  const fadingUrl =
+    readyUrl === wallpaperUrl && readyUrl !== activeUrl ? readyUrl : undefined;
+  const layers = [activeUrl, fadingUrl].filter((src) => src !== undefined);
 
   return (
     <div className="pointer-events-none fixed inset-0 overflow-hidden">
-      <img
-        key={activeWallpaperUrl}
-        className="absolute inset-0 size-full object-cover object-center"
-        src={activeWallpaperUrl}
-        alt=""
-        decoding="async"
-      />
-
-      {pendingWallpaperUrl && (
-        <img
-          key={pendingWallpaperUrl}
-          className="absolute inset-0 size-full animate-fade-in object-cover object-center motion-reduce:[animation-duration:0.01ms]"
-          src={pendingWallpaperUrl}
-          alt=""
-          decoding="async"
-          onAnimationEnd={completeWallpaperFade}
-        />
-      )}
+      {layers.map((src) => {
+        const fading = src === fadingUrl;
+        return (
+          <img
+            key={src}
+            className={clsx(
+              "absolute inset-0 size-full object-cover object-center",
+              fading &&
+                "animate-fade-in motion-reduce:[animation-duration:0.01ms]",
+            )}
+            src={src}
+            alt=""
+            decoding="async"
+            onAnimationEnd={fading ? () => setActiveUrl(src) : undefined}
+          />
+        );
+      })}
 
       <div
         className="absolute inset-0 bg-black transition-opacity duration-200"
