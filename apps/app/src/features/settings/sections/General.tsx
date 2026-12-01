@@ -1,6 +1,6 @@
 import { platform } from "@platform";
-import { ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { Select } from "../../../components/Select";
 import { LauncherSizeSettings } from "../../launcher/LauncherSizeSettings";
 import type { Settings } from "../schema";
 import { useSettingsStore } from "../store";
@@ -22,26 +22,20 @@ export function GeneralSettings() {
         >
           {t("settings.language")}
         </h3>
-        <div className="relative mt-3">
-          <select
-            id="settings-language"
-            className="h-10 w-full appearance-none rounded-xl border border-glass-border bg-white/10 py-0 pl-3 pr-11 text-sm font-medium text-glass-strong outline-none transition hover:bg-glass-hover focus-visible:border-glass-focus focus-visible:ring-2 focus-visible:ring-glass-focus motion-reduce:transition-none"
-            value={locale ?? platform.defaultLocale}
-            aria-labelledby="language-settings-title"
-            onChange={(event) =>
-              updateSettings({
-                locale: event.currentTarget.value as Settings["locale"],
-              })
-            }
-          >
-            <option value="en">{t("settings.english")}</option>
-            <option value="zh-CN">{t("settings.chinese")}</option>
-          </select>
-          <ChevronDown
-            className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-glass-content"
-            aria-hidden="true"
-          />
-        </div>
+        <Select
+          id="settings-language"
+          className="mt-3 w-full"
+          value={locale ?? platform.defaultLocale}
+          aria-labelledby="language-settings-title"
+          onChange={(event) =>
+            updateSettings({
+              locale: event.currentTarget.value as Settings["locale"],
+            })
+          }
+        >
+          <option value="en">{t("settings.english")}</option>
+          <option value="zh-CN">{t("settings.chinese")}</option>
+        </Select>
       </section>
 
       <LauncherSizeSettings />
