@@ -3,7 +3,7 @@ import clsx from "clsx";
 import { LocateFixed, Search } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { SiteIcon } from "../../components/SiteIcon";
+import { SiteIconFromUrl } from "../../components/SiteIconFromUrl";
 import {
   getSearchEngineDomain,
   getSearchEngineIconSource,
@@ -162,10 +162,9 @@ export function SearchSuggestion({
                 suggestion.engine.id === BROWSER_DEFAULT_ENGINE_ID ? (
                   <Search aria-hidden="true" className="size-7" />
                 ) : (
-                  <SiteIcon
+                  <SiteIconFromUrl
                     title={title}
                     url={url}
-                    seed={suggestionKey}
                     format="png"
                     className="size-7 rounded-full text-[12px] font-black"
                   />

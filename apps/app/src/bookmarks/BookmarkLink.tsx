@@ -1,7 +1,7 @@
 import { useRef, type ComponentPropsWithRef, type ReactNode } from "react";
 import { Tooltip } from "@base-ui/react/tooltip";
 import clsx from "clsx";
-import { SiteIcon } from "../components/SiteIcon";
+import { SiteIconFromUrl } from "../components/SiteIconFromUrl";
 import { useBookmarksStore } from "./store";
 
 export const BOOKMARK_NODE_SCALE_VARIABLE = "--node-scale";
@@ -65,10 +65,9 @@ export function BookmarkLink({
     >
       {icon ?? (
         <span className="transform-gpu transition-transform duration-200 group-hover/bookmark:-translate-y-1 group-focus-visible/bookmark:-translate-y-1 motion-reduce:transform-none motion-reduce:transition-none">
-          <SiteIcon
+          <SiteIconFromUrl
             title={bookmark.title}
             url={bookmark.url}
-            seed={bookmark.id}
             className="font-bold shadow-[0_6px_16px_rgba(15,23,42,0.2)]"
             style={{
               width: scaledPixels(compact ? 44 : 64),

@@ -50,7 +50,9 @@ vi.mock("../launcher/bookmark-navigation-store", () => ({
     selector: (state: { revealBookmark: ReturnType<typeof vi.fn> }) => unknown,
   ) => selector({ revealBookmark: vi.fn() }),
 }));
-vi.mock("../../components/SiteIcon", () => ({ SiteIcon: () => <span /> }));
+vi.mock("../../components/SiteIconFromUrl", () => ({
+  SiteIconFromUrl: () => <span />,
+}));
 
 beforeEach(() => {
   vi.clearAllMocks();

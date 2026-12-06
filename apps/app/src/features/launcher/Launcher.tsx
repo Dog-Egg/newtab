@@ -40,7 +40,7 @@ import {
   ContextMenuItem,
   ContextMenuPopup,
 } from "../../components/ContextMenu";
-import { SiteIcon } from "../../components/SiteIcon";
+import { SiteIconFromUrl } from "../../components/SiteIconFromUrl";
 import { useSettingsStore } from "../settings/store";
 import {
   findBookmarkFolder,
@@ -375,11 +375,10 @@ function FolderPreview({
       >
         {previewItems.length > 0 ? (
           previewItems.map((item) => (
-            <SiteIcon
+            <SiteIconFromUrl
               key={item.id}
               title={item.title}
               url={item.url}
-              seed={item.id}
               className="size-full min-h-0 min-w-0 font-bold shadow-sm"
               style={{
                 borderRadius: scaledPixels(7),
@@ -408,10 +407,9 @@ function BookmarkPreview({
 }) {
   return (
     <MergeTargetFrame active={isMergeTarget}>
-      <SiteIcon
+      <SiteIconFromUrl
         title={bookmark.title}
         url={bookmark.url}
-        seed={bookmark.id}
         className="font-bold shadow-[0_18px_35px_rgba(15,23,42,0.22)]"
         style={{
           width: scaledPixels(64),

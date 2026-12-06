@@ -5,7 +5,7 @@ import clsx from "clsx";
 import { ChevronDown, EllipsisVertical, Plus, Search, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Menu, MenuItem, MenuPopup } from "../../components/Menu";
-import { SiteIcon } from "../../components/SiteIcon";
+import { SiteIconFromUrl } from "../../components/SiteIconFromUrl";
 import { getSearchEngineIconSource } from "./search-engine-utils";
 
 function SearchEngineGlyph({
@@ -24,10 +24,9 @@ function SearchEngineGlyph({
     );
   }
   return (
-    <SiteIcon
+    <SiteIconFromUrl
       title={engine.name}
       url={getSearchEngineIconSource(engine.urlFormat)}
-      seed={engine.id}
       format="png"
       className={clsx(
         "rounded-full font-black shadow-sm",
