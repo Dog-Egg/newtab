@@ -1,7 +1,10 @@
 {
   "tailwindCSS.classFunctions": ["tw", "clsx"],
   "tailwindCSS.experimental.configFile": {
-    "apps/app/tailwind.config.js": "apps/app/src/**",
+    "apps/app/tailwind.config.js": [
+      "apps/app/src/**",
+      "apps/app/playground/**"
+    ],
     "apps/site/tailwind.config.mjs": "apps/site/src/**"
   }
 }

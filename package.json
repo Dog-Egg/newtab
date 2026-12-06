@@ -6,6 +6,7 @@
     "dev:app": "pnpm --filter @project/app dev",
     "dev:app:web": "pnpm --filter @project/app dev:web",
     "dev:app:ext": "pnpm --filter @project/app dev:ext",
+    "playground": "pnpm --filter @project/app playground",
     "dev:site": "pnpm --filter @project/site dev",
     "dev:store-assets": "pnpm --filter @project/store-assets dev",
     "generate:store-assets": "pnpm --filter @project/store-assets generate",
