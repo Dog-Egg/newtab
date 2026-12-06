@@ -33,7 +33,9 @@ vi.mock("@platform", () => ({
     bookmarks: { read: api.readTree, subscribe: api.subscribeTree },
   },
 }));
-vi.mock("../../components/SiteIcon", () => ({ SiteIcon: () => <span /> }));
+vi.mock("../../components/SiteIconFromUrl", () => ({
+  SiteIconFromUrl: () => <span />,
+}));
 const bookmark: BrowserBookmarkItem = {
   type: "item",
   id: "a",
