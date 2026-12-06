@@ -1279,9 +1279,9 @@ export function Launcher() {
     >
       <div
         ref={rootRef}
-        className="flex min-h-0 flex-1 flex-col overflow-hidden"
+        className="flex min-h-min flex-1 flex-col overflow-hidden"
       >
-        <section className="relative z-10 mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col pt-12 sm:pt-5">
+        <section className="relative z-10 mx-auto flex min-h-min w-full max-w-6xl flex-1 flex-col pt-12 sm:pt-5">
           <div className="shrink-0 px-6 sm:px-10">
             <BookmarkBreadcrumb
               key={`${currentFolder.id}:${renameFolderId === currentFolder.id ? "editing" : "view"}`}
@@ -1303,7 +1303,7 @@ export function Launcher() {
               }}
             />
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-8 [-webkit-mask-image:linear-gradient(to_bottom,transparent_0,black_2rem,black_calc(100%_-_2rem),transparent_100%)] [mask-image:linear-gradient(to_bottom,transparent_0,black_2rem,black_calc(100%_-_2rem),transparent_100%)] [scrollbar-width:none] sm:px-10">
+          <div className="min-h-28 flex-1 overflow-y-auto px-6 py-8 [-webkit-mask-image:linear-gradient(to_bottom,transparent_0,black_2rem,black_calc(100%_-_2rem),transparent_100%)] [contain:size] [mask-image:linear-gradient(to_bottom,transparent_0,black_2rem,black_calc(100%_-_2rem),transparent_100%)] [scrollbar-width:none] sm:px-10">
             {/* 书签网格独立居中，数量较少时仍保持新标签页的视觉重心。 */}
             <ul
               className="grid justify-center gap-x-3 gap-y-5 sm:gap-x-4"
