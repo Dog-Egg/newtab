@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import clsx from "clsx";
-import { hasWallpaperGallery } from "./gallery/api";
 import { DEFAULT_WALLPAPER_URL, preloadWallpaper } from "./preload-wallpaper";
 import { useWallpapersStore } from "./store";
 
@@ -25,9 +24,7 @@ export function WallpaperBackground() {
   }, [activeUrl, wallpaperUrl]);
 
   useEffect(() => {
-    if (hasWallpaperGallery) {
-      void useWallpapersStore.getState().checkAutoSwitchOnOpen();
-    }
+    void useWallpapersStore.getState().checkAutoSwitchOnOpen();
   }, []);
 
   const fadingUrl =

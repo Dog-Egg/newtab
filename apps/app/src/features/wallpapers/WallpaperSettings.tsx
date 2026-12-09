@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import { RangeSlider } from "../../components/RangeSlider";
 import { AutoSwitchSelect } from "./AutoSwitchSelect";
 import { CustomWallpaperUrl } from "./CustomWallpaperUrl";
-import { hasWallpaperGallery } from "./gallery/api";
 import { WallpaperGallery } from "./gallery/WallpaperGallery";
 import {
   DEFAULT_OVERLAY_OPACITY,
@@ -118,33 +117,30 @@ export function WallpaperSettings() {
             onChange={setOverlayOpacity}
           />
         </div>
-        {hasWallpaperGallery && <AutoSwitchSelect />}
+        <AutoSwitchSelect />
       </div>
 
-      {hasWallpaperGallery && (
-        <div
-          ref={setScrollRoot}
-          className={clsx(
-            "min-h-0 flex-1 overflow-y-auto px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5 sm:px-6 sm:pt-6",
-            styles.galleryScrollArea,
-          )}
-        >
-          {scrollRoot && (
-            <WallpaperGallery
-              scrollRoot={scrollRoot}
-              selectedUrl={url}
-              pendingUrl={
-                application?.status === "loading" ? application.url : undefined
-              }
-              imageFailed={
-                application?.input === "gallery" &&
-                application.status === "error"
-              }
-              onSelect={(nextUrl) => applyImage(nextUrl, "gallery")}
-            />
-          )}
-        </div>
-      )}
+      <div
+        ref={setScrollRoot}
+        className={clsx(
+          "min-h-0 flex-1 overflow-y-auto px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5 sm:px-6 sm:pt-6",
+          styles.galleryScrollArea,
+        )}
+      >
+        {scrollRoot && (
+          <WallpaperGallery
+            scrollRoot={scrollRoot}
+            selectedUrl={url}
+            pendingUrl={
+              application?.status === "loading" ? application.url : undefined
+            }
+            imageFailed={
+              application?.input === "gallery" && application.status === "error"
+            }
+            onSelect={(nextUrl) => applyImage(nextUrl, "gallery")}
+          />
+        )}
+      </div>
     </section>
   );
 }

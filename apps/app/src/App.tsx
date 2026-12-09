@@ -4,7 +4,6 @@ import clsx from "clsx";
 import { Settings as SettingsIcon } from "lucide-react";
 import { Launcher } from "./features/launcher/Launcher";
 import { SearchEngineBox } from "./features/search";
-import { hasWallpaperGallery } from "./features/wallpapers/gallery/api";
 import { RandomWallpaperButton } from "./features/wallpapers/RandomWallpaperButton";
 import { WallpaperBackground } from "./features/wallpapers/WallpaperBackground";
 import { MainDialogPortal } from "./components/Dialog";
@@ -16,9 +15,7 @@ import { useBookmarkLifecycle } from "./features/launcher/use-bookmark-lifecycle
 import { BookmarkDock } from "./features/dock/BookmarkDock";
 import { useBookmarkNodeScale } from "./features/launcher/use-bookmark-node-scale";
 
-const toastOffset = hasWallpaperGallery
-  ? { bottom: "calc(var(--corner-inset) + 3.5rem)" }
-  : undefined;
+const toastOffset = { bottom: "calc(var(--corner-inset) + 3.5rem)" };
 
 export function App() {
   const isLoaded = useBookmarkLifecycle();
@@ -82,19 +79,11 @@ export function App() {
             <SearchEngineBox />
           </div>
           <Launcher />
-          <div
-            className={clsx(
-              "shrink-0",
-              hasWallpaperGallery &&
-                "grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-end px-[var(--corner-inset)]",
-            )}
-          >
+          <div className="grid shrink-0 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-end px-[var(--corner-inset)]">
             <div className="col-start-2 row-start-1">
               <BookmarkDock />
             </div>
-            {hasWallpaperGallery && (
-              <RandomWallpaperButton className="col-start-3 row-start-1 mb-[var(--corner-inset)]" />
-            )}
+            <RandomWallpaperButton className="col-start-3 row-start-1 mb-[var(--corner-inset)]" />
           </div>
         </div>
 

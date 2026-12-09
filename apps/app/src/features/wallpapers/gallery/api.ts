@@ -1,10 +1,6 @@
 import { platform } from "@platform";
 import * as z from "zod/mini";
-import {
-  WALLHAVEN_ORIGIN,
-  WALLHAVEN_PROXY_PATH,
-  WALLHAVEN_SEARCH_PATH,
-} from "./config";
+import { WALLHAVEN_ORIGIN } from "./config";
 
 const pageCount = z.int().check(z.nonnegative());
 const storedPageCount = z.object({
@@ -13,7 +9,8 @@ const storedPageCount = z.object({
 });
 const pageCountMaxAge = 30 * 24 * 60 * 60 * 1000;
 const topRange = "1w";
-const pageCountStorageKey = `wallhaven.toplist.${topRange}.page-count`;
+const sorting = "toplist";
+const pageCountStorageKey = `wallhaven.${sorting}.${topRange}.page-count`;
 
 const searchResponse = z.object({
   data: z.array(
@@ -33,13 +30,8 @@ const searchResponse = z.object({
   meta: z.object({ last_page: pageCount }),
 });
 
-const searchEndpoint =
-  import.meta.env.MODE === "extension"
-    ? `${WALLHAVEN_ORIGIN}${WALLHAVEN_SEARCH_PATH}`
-    : WALLHAVEN_PROXY_PATH;
-
-export const hasWallpaperGallery =
-  import.meta.env.DEV || import.meta.env.MODE === "extension";
+const wallhavenSearchUrl = `${WALLHAVEN_ORIGIN}/api/v1/search`;
+const allOriginsRawUrl = "https://allorigins.hexlet.app/raw";
 
 export type GalleryWallpaper = {
   id: string;
@@ -77,13 +69,21 @@ async function requestWallpaperPage(page: number, signal: AbortSignal) {
     purity: "100",
     categories: "111",
     ratios: "landscape",
-    sorting: "toplist",
+    sorting,
     topRange,
     page: String(page),
   });
-  const response = await fetch(`${searchEndpoint}?${params}`, {
+  const upstreamUrl = `${wallhavenSearchUrl}?${params}`;
+  const isExtension = import.meta.env.MODE === "extension";
+  const requestUrl = isExtension
+    ? upstreamUrl
+    : `${allOriginsRawUrl}?${new URLSearchParams({ url: upstreamUrl })}`;
+
+  const response = await fetch(requestUrl, {
     signal,
     credentials: "omit",
+    // AllOrigins echoes the request origin without varying its cached response.
+    cache: isExtension ? "default" : "no-store",
   });
 
   if (!response.ok) {

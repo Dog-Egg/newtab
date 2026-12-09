@@ -128,8 +128,8 @@ it("picks from a later popular page and reuses the total after a remount", async
   const next = wallpaper("bb2222");
   const currentUrl = current.path;
   const nextUrl = next.path;
-  const fetchMock = vi.fn(async (url: string) => {
-    const page = new URL(url, window.location.href).searchParams.get("page");
+  const fetchMock = vi.fn(async (url: string, _options: RequestInit) => {
+    const page = requestedPage(url);
     return Response.json({
       data: page === "3" ? [next, current] : [current],
       meta: { last_page: 3 },
@@ -148,6 +148,19 @@ it("picks from a later popular page and reuses the total after a remount", async
   });
   fireEvent.click(button);
   await waitFor(() => expect(images[1]?.src).toBe(nextUrl));
+  const [firstRequest, firstRequestOptions] = fetchMock.mock.calls[0];
+  const proxyUrl = new URL(firstRequest);
+  expect(`${proxyUrl.origin}${proxyUrl.pathname}`).toBe(
+    "https://allorigins.hexlet.app/raw",
+  );
+  const upstreamUrl = new URL(proxyUrl.searchParams.get("url") ?? "");
+  expect(`${upstreamUrl.origin}${upstreamUrl.pathname}`).toBe(
+    "https://wallhaven.cc/api/v1/search",
+  );
+  expect(firstRequestOptions).toMatchObject({
+    cache: "no-store",
+    credentials: "omit",
+  });
   expect(requestedPages(fetchMock.mock.calls)).toEqual(["1", "3"]);
   expect(
     writeStorage.mock.calls.filter(([key]) => key === pageCountKey),
@@ -173,10 +186,14 @@ it("picks from a later popular page and reuses the total after a remount", async
   await act(async () => fireEvent.load(images[2]));
 });
 
-function requestedPages(calls: [string][]) {
-  return calls.map(([url]) =>
-    new URL(url, window.location.href).searchParams.get("page"),
-  );
+function requestedPages(calls: [string, ...unknown[]][]) {
+  return calls.map(([url]) => requestedPage(url));
+}
+
+function requestedPage(url: string) {
+  const request = new URL(url);
+  const upstreamUrl = request.searchParams.get("url") ?? request.href;
+  return new URL(upstreamUrl).searchParams.get("page");
 }
 
 it.each([
@@ -192,7 +209,7 @@ it.each([
     });
     const next = wallpaper(ageInDays === 29 ? "dd4444" : "ee5555");
     const fetchMock = vi.fn(async (url: string) => {
-      const [page] = requestedPages([[url]]);
+      const page = requestedPage(url);
       if (page === "3") return new Response(null, { status: 404 });
       return Response.json({
         data: [next],
@@ -223,7 +240,7 @@ it.each([404, 200])(
     const current = wallpaper(status === 404 ? "cc3333" : "gg7777");
     const fallback = wallpaper("ff6666");
     const fetchMock = vi.fn(async (url: string) => {
-      const [page] = requestedPages([[url]]);
+      const page = requestedPage(url);
       if (page === "2") {
         return status === 404
           ? new Response(null, { status })

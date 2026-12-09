@@ -1,15 +1,9 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { visualizer } from "rollup-plugin-visualizer";
-import { Agent } from "node:https";
 import { fileURLToPath, URL } from "node:url";
 import { manifest } from "./manifest.ts";
 import { readAppVersion } from "./build/version.ts";
-import {
-  WALLHAVEN_ORIGIN,
-  WALLHAVEN_PROXY_PATH,
-  WALLHAVEN_SEARCH_PATH,
-} from "./src/features/wallpapers/gallery/config.ts";
 
 function extensionManifestPlugin(
   version: ReturnType<typeof readAppVersion>,
@@ -49,19 +43,6 @@ export default defineConfig(({ mode, command }) => {
 
   return {
     base: "./",
-    server: {
-      proxy: {
-        // Wallhaven does not expose its API to cross-origin requests on web pages.
-        [`^${WALLHAVEN_PROXY_PATH}(?:\\?|$)`]: {
-          target: WALLHAVEN_ORIGIN,
-          changeOrigin: true,
-          agent: new Agent({ proxyEnv: process.env }),
-          rewrite: (path: string) =>
-            path.replace(WALLHAVEN_PROXY_PATH, WALLHAVEN_SEARCH_PATH),
-        },
-      },
-    },
-    preview: { proxy: {} },
     define: {
       __APP_VERSION__: JSON.stringify(appVersion.versionName),
     },
