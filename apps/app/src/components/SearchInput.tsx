@@ -207,7 +207,7 @@ export function SearchInput({
       >
         <textarea
           ref={inputRef}
-          className="block max-h-24 min-h-6 w-full resize-none overflow-y-auto break-words bg-transparent outline-none [field-sizing:content] placeholder:text-slate-600/75 [@media(max-height:420px)]:max-h-12 [@media(min-height:421px)_and_(max-height:600px)]:max-h-[4.5rem]"
+          className="block max-h-24 min-h-6 w-full resize-none overflow-y-auto bg-transparent outline-none [field-sizing:content] [overflow-wrap:anywhere] placeholder:text-slate-600/75 [@media(max-height:420px)]:max-h-12 [@media(min-height:421px)_and_(max-height:600px)]:max-h-[4.5rem]"
           rows={1}
           disabled={disabled}
           value={value}
