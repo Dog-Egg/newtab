@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { IconButtonExample } from "./examples/IconButtonExample";
+import { SearchInputExample } from "./examples/SearchInputExample";
 import { SelectExample } from "./examples/SelectExample";
 import { SiteIconExample } from "./examples/SiteIconExample";
 
@@ -7,6 +8,7 @@ const examples = [
   { name: "Select", Example: SelectExample },
   { name: "IconButton", Example: IconButtonExample },
   { name: "SiteIcon", Example: SiteIconExample },
+  { name: "SearchInput", Example: SearchInputExample },
 ];
 
 export function Playground() {

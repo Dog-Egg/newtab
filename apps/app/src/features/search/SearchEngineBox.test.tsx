@@ -113,6 +113,41 @@ function submitSearch(text = "hello") {
   fireEvent.keyDown(input, { key: "Enter" });
 }
 
+describe("search input layout", () => {
+  const longQuery = "a long search query";
+
+  it.each([longQuery, "line one\nline two"])(
+    "keeps the expanded layout until the query is cleared (%j)",
+    async (query) => {
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+        function (this: Element) {
+          const width =
+            this.tagName === "SPAN" && this.textContent === longQuery
+              ? 600
+              : 400;
+          return new DOMRect(0, 0, width, 0);
+        },
+      );
+      mount();
+      await ready();
+      const input = screen.getByRole("textbox");
+      const engineName = "search.browserDefaultShort";
+
+      expect(screen.queryByText(engineName)).toBeNull();
+      fireEvent.change(input, { target: { value: query } });
+      expect(screen.getByText(engineName)).toBeTruthy();
+      fireEvent.change(input, { target: { value: "hi" } });
+      expect(screen.getByText(engineName)).toBeTruthy();
+      fireEvent.change(input, { target: { value: " " } });
+      expect(screen.getByText(engineName)).toBeTruthy();
+      fireEvent.change(input, { target: { value: "" } });
+      expect(screen.queryByText(engineName)).toBeNull();
+      fireEvent.change(input, { target: { value: "hi" } });
+      expect(screen.queryByText(engineName)).toBeNull();
+    },
+  );
+});
+
 describe("search engine interaction", () => {
   it("records search result clicks, middle clicks and keyboard opens, but not locate actions", async () => {
     bookmarkState.bookmarks = [
