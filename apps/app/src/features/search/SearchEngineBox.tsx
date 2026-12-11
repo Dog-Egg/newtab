@@ -228,48 +228,55 @@ export function SearchEngineBox() {
         }}
         modal={false}
       >
-        <div className="relative mx-auto w-full max-w-[526px]" role="search">
-          <SearchInput
-            anchorRef={setSearchBoxAnchor}
-            inputRef={inputRef}
-            value={query}
-            label={searchLabel}
-            placeholder={searchLabel}
-            disabled={!isSettingsLoaded || isSaving}
-            suggestionsOpen={isSuggestionOpen}
-            onValueChange={(value) => {
-              setQuery(value);
-              setActiveSuggestionIndex(null);
-              setRetainedSuggestionQuery(null);
-              setDismissedSuggestionQuery(null);
-            }}
-            onKeyDown={handleInputKeyDown}
-            onSubmit={handleSearchSubmit}
-            aria-autocomplete="list"
-            aria-controls={isSuggestionOpen ? SEARCH_SUGGESTIONS_ID : undefined}
-            aria-activedescendant={
-              activeSuggestion
-                ? getSearchSuggestionId(activeSuggestion)
-                : undefined
-            }
-            renderLeading={(isMultiline) => (
-              <SearchEngineSelector
-                anchorElement={searchBoxAnchor}
-                engines={searchEngines}
-                selectedEngine={selectedEngine}
-                temporaryEngine={temporaryEngine}
-                showEngineName={isMultiline}
-                isOpen={isEngineSelectorOpen}
-                disabled={!isSettingsLoaded || isSaving}
-                onOpenChange={setEngineSelectorOpen}
-                onSelect={selectSearchEngine}
-                onClearTemporary={() => setTemporaryEngineId(null)}
-                onAdd={() => setEditor({ id: createCustomEngineId() })}
-                onEdit={(engine) => setEditor({ engine, id: engine.id })}
-                onRequestDelete={setEnginePendingDeletion}
-              />
-            )}
-          />
+        <div
+          className="relative mx-auto h-12 w-full max-w-[526px] sm:h-[52px]"
+          role="search"
+        >
+          <div className="absolute inset-x-0 top-0">
+            <SearchInput
+              anchorRef={setSearchBoxAnchor}
+              inputRef={inputRef}
+              value={query}
+              label={searchLabel}
+              placeholder={searchLabel}
+              disabled={!isSettingsLoaded || isSaving}
+              suggestionsOpen={isSuggestionOpen}
+              onValueChange={(value) => {
+                setQuery(value);
+                setActiveSuggestionIndex(null);
+                setRetainedSuggestionQuery(null);
+                setDismissedSuggestionQuery(null);
+              }}
+              onKeyDown={handleInputKeyDown}
+              onSubmit={handleSearchSubmit}
+              aria-autocomplete="list"
+              aria-controls={
+                isSuggestionOpen ? SEARCH_SUGGESTIONS_ID : undefined
+              }
+              aria-activedescendant={
+                activeSuggestion
+                  ? getSearchSuggestionId(activeSuggestion)
+                  : undefined
+              }
+              renderLeading={(isMultiline) => (
+                <SearchEngineSelector
+                  anchorElement={searchBoxAnchor}
+                  engines={searchEngines}
+                  selectedEngine={selectedEngine}
+                  temporaryEngine={temporaryEngine}
+                  showEngineName={isMultiline}
+                  isOpen={isEngineSelectorOpen}
+                  disabled={!isSettingsLoaded || isSaving}
+                  onOpenChange={setEngineSelectorOpen}
+                  onSelect={selectSearchEngine}
+                  onClearTemporary={() => setTemporaryEngineId(null)}
+                  onAdd={() => setEditor({ id: createCustomEngineId() })}
+                  onEdit={(engine) => setEditor({ engine, id: engine.id })}
+                  onRequestDelete={setEnginePendingDeletion}
+                />
+              )}
+            />
+          </div>
 
           {visibleSuggestions.length > 0 ? (
             <SearchSuggestion
