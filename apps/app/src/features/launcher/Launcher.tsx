@@ -61,7 +61,7 @@ import {
   interactiveBookmarkNodeClassName,
   BOOKMARK_NODE_SCALE_VARIABLE,
   scaledPixels,
-} from "../../bookmarks/BookmarkLink";
+} from "../../components/BookmarkLink";
 
 const LAUNCHER_NODE_COLUMN_WIDTH_VARIABLE = "--node-column-width";
 
@@ -524,6 +524,9 @@ function BookmarkNodeCard({
       <BookmarkLink
         ref={handleRef as Ref<HTMLAnchorElement>}
         bookmark={node}
+        onActivate={({ id }) =>
+          useBookmarksStore.getState().recordBookmarkClick(id)
+        }
         icon={<BookmarkPreview bookmark={node} isMergeTarget={isMergeTarget} />}
         labelHidden={isDragging}
       />

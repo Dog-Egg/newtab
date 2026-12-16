@@ -1,8 +1,12 @@
-import { useRef, type ComponentPropsWithRef, type ReactNode } from "react";
+import {
+  useRef,
+  type ComponentPropsWithRef,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { Tooltip } from "@base-ui/react/tooltip";
 import clsx from "clsx";
-import { SiteIconFromUrl } from "../components/SiteIconFromUrl";
-import { useBookmarksStore } from "./store";
+import { SiteIconFromUrl } from "./SiteIconFromUrl";
 
 export const BOOKMARK_NODE_SCALE_VARIABLE = "--node-scale";
 
@@ -19,11 +23,17 @@ export const interactiveBookmarkNodeClassName = clsx(
   "group/bookmark outline-none transition focus-visible:ring-4 focus-visible:ring-white/70",
 );
 
-type BookmarkLinkProps = Omit<
+export type BookmarkLinkItem = { id: string; title: string; url: string };
+
+export type BookmarkLinkProps = Omit<
   ComponentPropsWithRef<"a">,
   "children" | "href"
 > & {
-  bookmark: { id: string; title: string; url: string };
+  bookmark: BookmarkLinkItem;
+  onActivate?: (
+    bookmark: BookmarkLinkItem,
+    event: MouseEvent<HTMLAnchorElement>,
+  ) => void;
   compact?: boolean;
   icon?: ReactNode;
   labelHidden?: boolean;
@@ -37,13 +47,11 @@ export function BookmarkLink({
   labelHidden = false,
   className,
   style,
+  onActivate,
   onClick,
   onAuxClick,
   ...props
 }: BookmarkLinkProps) {
-  const recordBookmarkClick = useBookmarksStore(
-    (state) => state.recordBookmarkClick,
-  );
   return (
     <a
       target="_parent"
@@ -52,12 +60,12 @@ export function BookmarkLink({
       onClick={(event) => {
         onClick?.(event);
         if (!event.defaultPrevented && event.button === 0)
-          recordBookmarkClick(bookmark.id);
+          onActivate?.(bookmark, event);
       }}
       onAuxClick={(event) => {
         onAuxClick?.(event);
         if (!event.defaultPrevented && event.button === 1)
-          recordBookmarkClick(bookmark.id);
+          onActivate?.(bookmark, event);
       }}
       href={bookmark.url}
       className={clsx(interactiveBookmarkNodeClassName, className)}

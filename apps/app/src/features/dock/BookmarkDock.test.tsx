@@ -8,9 +8,9 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { initializeBookmarks } from "../../bookmarks/store";
+import { initializeBookmarks, useBookmarksStore } from "../../bookmarks/store";
 import { BookmarkDock } from "./BookmarkDock";
-import { BookmarkLink } from "../../bookmarks/BookmarkLink";
+import { BookmarkLink } from "../../components/BookmarkLink";
 import {
   parseBookmarkUsage,
   recordBookmarkUsage,
@@ -106,7 +106,12 @@ function mount(bookmarks = [bookmark]) {
   disposeBookmarks = initializeBookmarks();
   return render(
     <>
-      <BookmarkLink bookmark={bookmark} />
+      <BookmarkLink
+        bookmark={bookmark}
+        onActivate={({ id }) =>
+          useBookmarksStore.getState().recordBookmarkClick(id)
+        }
+      />
       <BookmarkDock />
     </>,
   );
@@ -342,11 +347,11 @@ describe("bookmark dock integration", () => {
   });
 
   it("does not count an activation cancelled by the caller", async () => {
-    api.readTree.mockResolvedValue([bookmark]);
-    disposeBookmarks = initializeBookmarks();
+    const onActivate = vi.fn();
     render(
       <BookmarkLink
         bookmark={bookmark}
+        onActivate={onActivate}
         onClick={(event) => event.preventDefault()}
         onAuxClick={(event) => event.preventDefault()}
       />,
@@ -361,6 +366,6 @@ describe("bookmark dock integration", () => {
         cancelable: true,
       }),
     );
-    expect(api.record).not.toHaveBeenCalled();
+    expect(onActivate).not.toHaveBeenCalled();
   });
 });
