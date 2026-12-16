@@ -16,8 +16,8 @@ const workspaceDirectory = resolve(storeAssetsDirectory, "../..");
 const outputDirectory = resolve(storeAssetsDirectory, "output");
 
 const USAGE = `用法：
-  pnpm run generate:store-assets
-  pnpm run generate:store-assets -- --only <页面路径>
+  pnpm run generate:assets
+  pnpm run generate:assets -- --only <页面路径>
 
 页面路径相对于 /__store-assets，例如 screenshot/en/1。`;
 
@@ -422,11 +422,7 @@ async function main() {
   let browser;
   try {
     log("构建官网与应用预览");
-    await run(packageManager, [
-      "--filter",
-      "@project/site",
-      "build:store-assets",
-    ]);
+    await run(packageManager, ["--filter", "@project/site", "build:assets"]);
 
     const sitePort = await findAvailablePort();
     const siteUrl = `http://127.0.0.1:${sitePort}`;
@@ -462,7 +458,9 @@ main().catch((error) => {
   const message = error instanceof Error ? error.message : String(error);
   console.error(`[store-assets] 生成失败：${message}`);
   if (message.includes("Executable doesn't exist")) {
-    console.error("[store-assets] 请先运行：pnpm setup:store-assets-browser");
+    console.error(
+      "[store-assets] 请先运行：pnpm --filter @project/store-assets setup:browser",
+    );
   }
   process.exitCode = 1;
 });

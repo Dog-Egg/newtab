@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "pnpm --filter @project/site dev:store-assets",
+    "dev": "pnpm --filter @project/site dev:assets",
     "generate": "node scripts/generate-store-assets.mjs",
     "setup:browser": "playwright install chromium"
   },
