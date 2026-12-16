@@ -1,12 +1,14 @@
+import { STORAGE_KEYS } from "../../storage/keys";
 import { platform } from "@platform";
 import { wallpapersSchema, type StoredWallpaper } from "./schema";
 
-const storageKey = "wallpapers";
 const randomWallpaperLock = "wallpapers:random";
 let pendingWrite = Promise.resolve();
 
 export async function readStoredWallpaper() {
-  return wallpapersSchema.parse(await platform.localStorage.read(storageKey));
+  return wallpapersSchema.parse(
+    await platform.localStorage.read(STORAGE_KEYS.wallpapers),
+  );
 }
 
 export async function readInitialWallpaper() {
@@ -35,7 +37,7 @@ export function updateStoredWallpaper(
     if (!patch) return;
 
     const { url, overlayOpacity, autoSwitch } = { ...current, ...patch };
-    await platform.localStorage.write(storageKey, {
+    await platform.localStorage.write(STORAGE_KEYS.wallpapers, {
       ...(url !== undefined ? { url } : {}),
       overlayOpacity,
       ...(autoSwitch ? { autoSwitch } : {}),
@@ -44,7 +46,8 @@ export function updateStoredWallpaper(
   }
 
   // Keep read/merge/write atomic across tabs without blocking edits during image requests.
-  if (navigator.locks) return navigator.locks.request(storageKey, write);
+  if (navigator.locks)
+    return navigator.locks.request(STORAGE_KEYS.wallpapers, write);
 
   const nextWrite = pendingWrite.then(write);
   pendingWrite = nextWrite.then(

@@ -1,3 +1,4 @@
+import type { StorageKey } from "../storage/keys";
 function parseStorageValue(saved: string | null): unknown {
   if (saved === null) return undefined;
   try {
@@ -9,11 +10,11 @@ function parseStorageValue(saved: string | null): unknown {
 
 function createWebStorage(getStorage: () => Storage) {
   return {
-    read: (key: string) => parseStorageValue(getStorage().getItem(key)),
-    write: (key: string, value: unknown) => {
+    read: (key: StorageKey) => parseStorageValue(getStorage().getItem(key)),
+    write: (key: StorageKey, value: unknown) => {
       getStorage().setItem(key, JSON.stringify(value));
     },
-    subscribe: (key: string, onChange: (value: unknown) => void) => {
+    subscribe: (key: StorageKey, onChange: (value: unknown) => void) => {
       const handleStorageChange = (event: StorageEvent) => {
         const storage = getStorage();
         if (

@@ -1,6 +1,6 @@
+import { STORAGE_KEYS } from "../storage/keys";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerBookmarkUsage } from "./bookmark-usage";
-import { BOOKMARK_USAGE_KEY } from "../bookmarks/bookmark-usage";
 import { BOOKMARK_USAGE_MESSAGE_TYPES } from "../bookmarks/bookmark-usage-messages";
 import type { BrowserBookmarkNode } from "../bookmarks/bookmark-tree";
 
@@ -35,7 +35,7 @@ describe("background bookmark usage", () => {
       { type: "item", id: "a", title: "A", url: "https://a.example/" },
     ];
     storage.read.mockImplementation(async (key) => {
-      expect(key).toBe(BOOKMARK_USAGE_KEY);
+      expect(key).toBe(STORAGE_KEYS.bookmarkUsage);
       return saved;
     });
     storage.save.mockImplementation(async (_key, value) => {

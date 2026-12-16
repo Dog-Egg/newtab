@@ -10,9 +10,9 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SearchEngineBox } from "./SearchEngineBox";
+import { STORAGE_KEYS } from "../../storage/keys";
 import { MainDialogPortal } from "../../components/Dialog";
 import type { StoredSearchEngineSettings } from "./schema";
-import { SEARCH_ENGINE_SETTINGS_KEY } from "./storage";
 import type { BrowserBookmarkItem } from "../../bookmarks/bookmark-tree";
 
 const { search, storage, errorToast, bookmarkState } = vi.hoisted(() => ({
@@ -216,9 +216,12 @@ describe("search engine interaction", () => {
     await openSelector();
     fireEvent.click(screen.getByRole("button", { name: "Bing" }));
     await waitFor(() =>
-      expect(storage.write).toHaveBeenCalledWith(SEARCH_ENGINE_SETTINGS_KEY, {
-        selectedEngineId: "bing",
-      }),
+      expect(storage.write).toHaveBeenCalledWith(
+        STORAGE_KEYS.searchEngineSettings,
+        {
+          selectedEngineId: "bing",
+        },
+      ),
     );
   });
 
@@ -329,10 +332,13 @@ describe("search engine interaction", () => {
       within(dialog).getByRole("button", { name: "common.save" }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(storage.write).toHaveBeenCalledWith(SEARCH_ENGINE_SETTINGS_KEY, {
-      selectedEngineId: "legacy",
-      customEngines: [{ ...legacy, urlFormat: "https://example.com/?q=%s" }],
-    });
+    expect(storage.write).toHaveBeenCalledWith(
+      STORAGE_KEYS.searchEngineSettings,
+      {
+        selectedEngineId: "legacy",
+        customEngines: [{ ...legacy, urlFormat: "https://example.com/?q=%s" }],
+      },
+    );
   });
 
   it("adds a custom engine, keeps the draft after failure and prevents duplicate saves", async () => {
@@ -391,11 +397,14 @@ describe("search engine interaction", () => {
       within(dialog).getByRole("button", { name: "common.delete" }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(storage.write).toHaveBeenLastCalledWith(SEARCH_ENGINE_SETTINGS_KEY, {
-      selectedEngineId: "_default_",
-      hiddenDefaultEngineIds: ["google"],
-      customEngines: [],
-    });
+    expect(storage.write).toHaveBeenLastCalledWith(
+      STORAGE_KEYS.searchEngineSettings,
+      {
+        selectedEngineId: "_default_",
+        hiddenDefaultEngineIds: ["google"],
+        customEngines: [],
+      },
+    );
   });
   it("keeps legacy entries when saving another selection and reports a failed selection save", async () => {
     const legacy = { id: "legacy", name: "Legacy", urlFormat: "invalid" };
@@ -408,10 +417,13 @@ describe("search engine interaction", () => {
     await waitFor(() =>
       expect(errorToast).toHaveBeenCalledWith("search.saveFailed"),
     );
-    expect(storage.write).toHaveBeenCalledWith(SEARCH_ENGINE_SETTINGS_KEY, {
-      selectedEngineId: "bing",
-      customEngines: [legacy],
-    });
+    expect(storage.write).toHaveBeenCalledWith(
+      STORAGE_KEYS.searchEngineSettings,
+      {
+        selectedEngineId: "bing",
+        customEngines: [legacy],
+      },
+    );
     expect(
       screen.getByRole("button", { name: "search.selectEngine Bing" }),
     ).toBeTruthy();
@@ -458,16 +470,19 @@ describe("search engine interaction", () => {
       within(dialog).getByRole("button", { name: "common.save" }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(storage.write).toHaveBeenLastCalledWith(SEARCH_ENGINE_SETTINGS_KEY, {
-      hiddenDefaultEngineIds: ["bing"],
-      customEngines: [
-        {
-          id: "google",
-          name: "Images",
-          urlFormat: "https://example.com/images?q=%s",
-        },
-      ],
-    });
+    expect(storage.write).toHaveBeenLastCalledWith(
+      STORAGE_KEYS.searchEngineSettings,
+      {
+        hiddenDefaultEngineIds: ["bing"],
+        customEngines: [
+          {
+            id: "google",
+            name: "Images",
+            urlFormat: "https://example.com/images?q=%s",
+          },
+        ],
+      },
+    );
     expect(
       screen.getByRole("button", { name: "search.selectEngine Images" }),
     ).toBeTruthy();
@@ -495,10 +510,13 @@ describe("search engine interaction", () => {
       within(dialog).getByRole("button", { name: "common.delete" }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(storage.write).toHaveBeenLastCalledWith(SEARCH_ENGINE_SETTINGS_KEY, {
-      selectedEngineId: "google",
-      customEngines: [],
-      hiddenDefaultEngineIds: undefined,
-    });
+    expect(storage.write).toHaveBeenLastCalledWith(
+      STORAGE_KEYS.searchEngineSettings,
+      {
+        selectedEngineId: "google",
+        customEngines: [],
+        hiddenDefaultEngineIds: undefined,
+      },
+    );
   });
 });

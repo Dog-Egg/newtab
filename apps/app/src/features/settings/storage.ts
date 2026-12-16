@@ -1,11 +1,12 @@
+import { STORAGE_KEYS } from "../../storage/keys";
 import { platform } from "@platform";
-import { SETTINGS_STORAGE_KEY, settingsSchema, type Settings } from "./schema";
+import { settingsSchema, type Settings } from "./schema";
 
 export const settingsStorage = {
   read: async () => {
     try {
       return settingsSchema.parse(
-        await platform.preferencesStorage.read(SETTINGS_STORAGE_KEY),
+        await platform.preferencesStorage.read(STORAGE_KEYS.settings),
       );
     } catch (error: unknown) {
       console.error("Failed to read settings", error);
@@ -13,9 +14,9 @@ export const settingsStorage = {
     }
   },
   save: (settings: Settings) =>
-    platform.preferencesStorage.write(SETTINGS_STORAGE_KEY, settings),
+    platform.preferencesStorage.write(STORAGE_KEYS.settings, settings),
   subscribe: (onChange: (settings: Settings) => void) =>
-    platform.preferencesStorage.subscribe(SETTINGS_STORAGE_KEY, (value) =>
+    platform.preferencesStorage.subscribe(STORAGE_KEYS.settings, (value) =>
       onChange(settingsSchema.parse(value)),
     ),
 };

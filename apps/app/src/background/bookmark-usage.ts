@@ -1,5 +1,5 @@
+import { STORAGE_KEYS } from "../storage/keys";
 import {
-  BOOKMARK_USAGE_KEY,
   parseBookmarkUsage,
   updateBookmarkUsage,
 } from "../bookmarks/bookmark-usage";
@@ -16,10 +16,11 @@ function updateUsage(bookmarkId?: string) {
   const operation = pending.then(async () => {
     const tree = await getBookmarkTree();
     const stored = parseBookmarkUsage(
-      await getChromeStorage(BOOKMARK_USAGE_KEY),
+      await getChromeStorage(STORAGE_KEYS.bookmarkUsage),
     );
     const next = updateBookmarkUsage(stored, tree, bookmarkId);
-    if (next !== stored) await setChromeStorage(BOOKMARK_USAGE_KEY, next);
+    if (next !== stored)
+      await setChromeStorage(STORAGE_KEYS.bookmarkUsage, next);
     return next;
   });
   pending = operation.catch(() => {});

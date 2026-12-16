@@ -6,8 +6,6 @@ import {
   MIN_LAUNCHER_NODE_SCALE,
 } from "../launcher/node-scale";
 
-export const SETTINGS_STORAGE_KEY = "settings";
-
 export const settingsSchema = z.pipe(
   z.transform((value) =>
     value && typeof value === "object" && !Array.isArray(value) ? value : {},

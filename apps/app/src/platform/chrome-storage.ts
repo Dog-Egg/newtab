@@ -1,6 +1,7 @@
+import type { StorageKey } from "../storage/keys";
 import type { Platform } from "./types";
 
-export function getChromeStorage(key: string) {
+export function getChromeStorage(key: StorageKey) {
   return new Promise<unknown>((resolve, reject) => {
     chrome.storage.local.get(key, (items) => {
       const error = chrome.runtime.lastError;
@@ -10,7 +11,7 @@ export function getChromeStorage(key: string) {
   });
 }
 
-export function setChromeStorage(key: string, value: unknown) {
+export function setChromeStorage(key: StorageKey, value: unknown) {
   return new Promise<void>((resolve, reject) => {
     chrome.storage.local.set({ [key]: value }, () => {
       const error = chrome.runtime.lastError;
@@ -21,7 +22,7 @@ export function setChromeStorage(key: string, value: unknown) {
 }
 
 function subscribeChromeStorage(
-  key: string,
+  key: StorageKey,
   onChange: (value: unknown) => void,
 ) {
   const handleStorageChange = (

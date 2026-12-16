@@ -5,7 +5,6 @@ import {
   type BrowserBookmarkNode,
 } from "./bookmark-tree";
 
-export const BOOKMARK_USAGE_KEY = "bookmark-usage";
 export const BOOKMARK_USAGE_HALF_LIFE_MS = 7 * 24 * 60 * 60 * 1000;
 
 const bookmarkUsageEntrySchema = z.object({

@@ -1,13 +1,14 @@
+import type { StorageKey } from "../storage/keys";
 import type { AppLocale } from "../i18n/locale";
 import type { BrowserBookmarkNode } from "../bookmarks/bookmark-tree";
 
 type StorageUnsubscribe = () => void;
 
 type KeyValueStorage = {
-  read: (key: string) => Promise<unknown>;
-  write: (key: string, value: unknown) => Promise<void>;
+  read: (key: StorageKey) => Promise<unknown>;
+  write: (key: StorageKey, value: unknown) => Promise<void>;
   subscribe: (
-    key: string,
+    key: StorageKey,
     onChange: (value: unknown) => void,
   ) => StorageUnsubscribe;
 };

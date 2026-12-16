@@ -1,3 +1,4 @@
+import { STORAGE_KEYS } from "../storage/keys";
 import i18n from "../i18n";
 import type { Platform } from "../platform/types";
 import { webSessionStorage } from "../platform/web-storage";
@@ -8,7 +9,6 @@ import {
   localizeWebDefaultBookmarkTree,
 } from "./web-default-bookmarks";
 
-const WEB_BOOKMARKS_STORAGE_KEY = "web-bookmarks";
 const webBookmarkListeners = new Set<() => void>();
 
 function notifyWebBookmarkListeners() {
@@ -19,7 +19,7 @@ i18n.on("languageChanged", notifyWebBookmarkListeners);
 
 export function readStoredWebBookmarks() {
   const tree = browserBookmarkTreeSchema.parse(
-    webSessionStorage.read(WEB_BOOKMARKS_STORAGE_KEY),
+    webSessionStorage.read(STORAGE_KEYS.webBookmarks),
   );
   return tree.length > 0
     ? localizeWebDefaultBookmarkTree(tree)
@@ -27,7 +27,7 @@ export function readStoredWebBookmarks() {
 }
 
 function saveStoredWebBookmarks(tree: BrowserBookmarkNode[]) {
-  webSessionStorage.write(WEB_BOOKMARKS_STORAGE_KEY, tree);
+  webSessionStorage.write(STORAGE_KEYS.webBookmarks, tree);
   // storage 事件不会回发到当前窗口，主动通知当前预览页面。
   notifyWebBookmarkListeners();
 }
@@ -151,7 +151,7 @@ export const webBookmarks: Platform["bookmarks"] = {
   },
   subscribe: (onChange) => {
     const unsubscribe = webSessionStorage.subscribe(
-      WEB_BOOKMARKS_STORAGE_KEY,
+      STORAGE_KEYS.webBookmarks,
       onChange,
     );
     webBookmarkListeners.add(onChange);

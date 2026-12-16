@@ -1,4 +1,5 @@
-export function getLocalStorage(keys: string[]) {
+import type { StorageKey } from "../../storage/keys";
+export function getLocalStorage(keys: StorageKey[]) {
   return new Promise<Record<string, unknown>>((resolve, reject) => {
     chrome.storage.local.get(keys, (items) => {
       const error = chrome.runtime.lastError;

@@ -1,8 +1,6 @@
+import { STORAGE_KEYS } from "../../storage/keys";
 import { getLocaleFromLanguage } from "../../i18n/locale";
-import {
-  SETTINGS_STORAGE_KEY,
-  settingsSchema,
-} from "../../features/settings/schema";
+import { settingsSchema } from "../../features/settings/schema";
 import { createRefreshScheduler } from "../context-menu-refresh";
 import { getLocalStorage, removeAllContextMenus } from "./chrome";
 import {
@@ -12,7 +10,7 @@ import {
 } from "./selected-text-search-menu";
 
 const CONTEXT_MENU_STORAGE_KEYS = [
-  SETTINGS_STORAGE_KEY,
+  STORAGE_KEYS.settings,
   ...SELECTED_TEXT_SEARCH_MENU_STORAGE_KEYS,
 ];
 const defaultLocale = getLocaleFromLanguage(chrome.i18n.getUILanguage());
@@ -20,7 +18,7 @@ const defaultLocale = getLocaleFromLanguage(chrome.i18n.getUILanguage());
 async function rebuildContextMenus() {
   const items = await getLocalStorage(CONTEXT_MENU_STORAGE_KEYS);
   const { locale = defaultLocale } = settingsSchema.parse(
-    items[SETTINGS_STORAGE_KEY],
+    items[STORAGE_KEYS.settings],
   );
 
   await removeAllContextMenus();

@@ -1,3 +1,4 @@
+import { STORAGE_KEYS } from "../../storage/keys";
 import {
   buildSearchUrl,
   getAvailableSearchEngines,
@@ -7,10 +8,7 @@ import {
   customEngineDraftSchema,
   searchEngineSettingsSchema,
 } from "../../features/search/schema";
-import {
-  readSearchEngineSettings,
-  SEARCH_ENGINE_SETTINGS_KEY,
-} from "../../features/search/storage";
+import { readSearchEngineSettings } from "../../features/search/storage";
 import type { AppLocale } from "../../i18n/locale";
 import { getChromeStorage } from "../../platform/chrome-storage";
 import { createContextMenuItem } from "./chrome";
@@ -19,7 +17,7 @@ const SEARCH_MENU_ID = "search-selected-text";
 const SEARCH_ENGINE_MENU_ID_PREFIX = `${SEARCH_MENU_ID}:engine:`;
 
 export const SELECTED_TEXT_SEARCH_MENU_STORAGE_KEYS = [
-  SEARCH_ENGINE_SETTINGS_KEY,
+  STORAGE_KEYS.searchEngineSettings,
 ] as const;
 
 export async function createSelectedTextSearchMenu(
@@ -27,7 +25,7 @@ export async function createSelectedTextSearchMenu(
   locale: AppLocale,
 ) {
   const searchEngines = getAvailableSearchEngines(
-    searchEngineSettingsSchema.parse(items[SEARCH_ENGINE_SETTINGS_KEY]),
+    searchEngineSettingsSchema.parse(items[STORAGE_KEYS.searchEngineSettings]),
   );
 
   await createContextMenuItem({

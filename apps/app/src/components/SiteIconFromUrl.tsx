@@ -1,3 +1,4 @@
+import { STORAGE_KEYS } from "../storage/keys";
 import { useState, type CSSProperties } from "react";
 import * as z from "zod/mini";
 import { getFaviconUrl } from "../platform/favicon";
@@ -47,7 +48,6 @@ function getSiteIconText({ title, url }: { title: string; url: string }) {
 class LogoFailureCache {
   // 存储格式为 { 域名: 失败记录时间 }，有效期统一由 ttl 决定。
   private readonly schema = z.record(z.string(), z.number());
-  private readonly storageKey = "site-icon:failed";
   private readonly ttl = 24 * 60 * 60 * 1000;
   private readonly failedDomains = new Map<string, number>();
 
@@ -57,7 +57,7 @@ class LogoFailureCache {
       window.addEventListener("storage", (event) => {
         if (
           event.storageArea === localStorage &&
-          (event.key === this.storageKey || event.key === null)
+          (event.key === STORAGE_KEYS.failedSiteIcons || event.key === null)
         ) {
           this.failedDomains.clear();
           this.read();
@@ -69,7 +69,7 @@ class LogoFailureCache {
   private read() {
     try {
       const stored = this.schema.parse(
-        JSON.parse(localStorage.getItem(this.storageKey) ?? "{}"),
+        JSON.parse(localStorage.getItem(STORAGE_KEYS.failedSiteIcons) ?? "{}"),
       );
       for (const [domain, failedAt] of Object.entries(stored)) {
         if (!this.isExpired(failedAt)) {
@@ -109,7 +109,7 @@ class LogoFailureCache {
 
     try {
       localStorage.setItem(
-        this.storageKey,
+        STORAGE_KEYS.failedSiteIcons,
         JSON.stringify(Object.fromEntries(this.failedDomains)),
       );
     } catch {

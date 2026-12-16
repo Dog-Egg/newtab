@@ -1,19 +1,18 @@
+import { STORAGE_KEYS } from "../storage/keys";
 import { webLocalStorage } from "../platform/web-storage";
-import {
-  BOOKMARK_USAGE_KEY,
-  parseBookmarkUsage,
-  updateBookmarkUsage,
-} from "./bookmark-usage";
+import { parseBookmarkUsage, updateBookmarkUsage } from "./bookmark-usage";
 import { readStoredWebBookmarks } from "./web-bookmarks";
 
 function updateUsage(bookmarkId?: string) {
-  const stored = parseBookmarkUsage(webLocalStorage.read(BOOKMARK_USAGE_KEY));
+  const stored = parseBookmarkUsage(
+    webLocalStorage.read(STORAGE_KEYS.bookmarkUsage),
+  );
   const next = updateBookmarkUsage(
     stored,
     readStoredWebBookmarks(),
     bookmarkId,
   );
-  if (next !== stored) webLocalStorage.write(BOOKMARK_USAGE_KEY, next);
+  if (next !== stored) webLocalStorage.write(STORAGE_KEYS.bookmarkUsage, next);
   return next;
 }
 
