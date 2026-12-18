@@ -1,4 +1,3 @@
-import { webLocalStorage } from "../platform/web-storage";
 import { STORAGE_KEYS } from "../storage/keys";
 import { useState, type CSSProperties } from "react";
 import * as z from "zod/mini";
@@ -46,6 +45,8 @@ function getSiteIconText({ title, url }: { title: string; url: string }) {
   return source.slice(0, 1).toUpperCase();
 }
 
+// 图标加载失败记录仅供本组件使用，不接入应用的统一存储层。
+// 仅在初始化和写入前读取 localStorage，存储不可用时依靠内存缓存避免重复请求。
 class LogoFailureCache {
   // 存储格式为 { 域名: 失败记录时间 }，有效期统一由 ttl 决定。
   private readonly schema = z.record(z.string(), z.number());
@@ -54,12 +55,6 @@ class LogoFailureCache {
 
   constructor() {
     this.read();
-    if (typeof window !== "undefined") {
-      webLocalStorage.subscribe(STORAGE_KEYS.failedSiteIcons, () => {
-        this.failedDomains.clear();
-        this.read();
-      });
-    }
   }
 
   private read() {
@@ -114,7 +109,7 @@ class LogoFailureCache {
   }
 }
 
-const logoFailureCache = LOGO_DEV_API_TOKEN ? new LogoFailureCache() : null;
+const logoFailureCache = new LogoFailureCache();
 
 export function SiteIconFromUrl({
   title,
@@ -128,7 +123,7 @@ export function SiteIconFromUrl({
   const [, setLogoFailureCount] = useState(0);
   const [failedFaviconUrl, setFailedFaviconUrl] = useState<string | null>(null);
   const logoUrl = getSiteIconImageUrl(domain, format);
-  const useLogo = !!logoUrl && !logoFailureCache?.has(domain);
+  const useLogo = !!logoUrl && !logoFailureCache.has(domain);
   const faviconUrl = useLogo ? null : getFaviconUrl(url);
   const fallbackUrl = faviconUrl === failedFaviconUrl ? null : faviconUrl;
   const imageUrl = useLogo ? logoUrl : fallbackUrl;
@@ -143,7 +138,7 @@ export function SiteIconFromUrl({
       content={content}
       onImageError={(src) => {
         if (useLogo) {
-          logoFailureCache?.add(domain);
+          logoFailureCache.add(domain);
           setLogoFailureCount((count) => count + 1);
         } else {
           setFailedFaviconUrl(src);
