@@ -31,7 +31,7 @@ const copy = isEnglish
       label: "PRIVACY POLICY",
       heading: "Your new tab should stay yours.",
       summary: `${PRODUCT_NAME} has no account system, advertising, analytics, or developer-operated data server. It works directly with your browser’s bookmark tree, while preferences stay in local extension storage. Some features make requests to services you choose or to image providers, as explained below.`,
-      effective: "Effective July 30, 2026",
+      effective: "Effective December 18, 2026",
       home: "Back to NewTab",
       contents: "On this page",
       sections: [
@@ -43,17 +43,17 @@ const copy = isEnglish
         [
           "data",
           "2. Information handled by the extension",
-          `<p>${PRODUCT_NAME} handles only the information needed to provide its new-tab features:</p><ul><li><strong>Browser bookmarks:</strong> website titles, URLs, folder names, bookmark-root information, and ordering data from your browser bookmark tree.</li><li><strong>Selected text:</strong> when you explicitly choose the ${PRODUCT_NAME} search command from a page’s right-click menu, the browser provides the selected text so the extension can open a search with the engine you explicitly choose.</li><li><strong>Preferences:</strong> language, selected and custom search engines, hidden search engines, wallpaper URL, icon size, wallpaper overlay, and similar display settings.</li></ul><p>The extension does not request your name, email address, payment information, passwords, precise location, personal communications, or health information.</p>`,
+          `<p>${PRODUCT_NAME} handles only the information needed to provide its new-tab features:</p><ul><li><strong>Browser bookmarks:</strong> website titles, URLs, folder names, bookmark-root information, and ordering data from your browser bookmark tree.</li><li><strong>Quick bookmarks:</strong> when you open a bookmark from the new tab page, ${PRODUCT_NAME} records its ID, usage score, and last opened time locally. It uses these records only to show your most frequently or recently used bookmarks. It does not read your browsing history.</li><li><strong>Selected text:</strong> when you explicitly choose the ${PRODUCT_NAME} search command from a page’s right-click menu, the browser provides the selected text so the extension can open a search with the engine you explicitly choose.</li><li><strong>Preferences:</strong> language, selected and custom search engines, hidden search engines, wallpaper URL, icon size, wallpaper overlay, and similar display settings.</li></ul><p>The extension does not request your name, email address, payment information, passwords, precise location, personal communications, or health information.</p>`,
         ],
         [
           "local-storage",
           "3. Local storage and retention",
-          `<p>Your bookmarks remain in the browser’s bookmark store. ${PRODUCT_NAME} does not make a separate copy of the bookmark tree in its extension storage. When you create, edit, move, or delete a bookmark in ${PRODUCT_NAME}, the change is made directly to that store.</p><p>Preferences are saved in local extension storage. They are not uploaded to a server operated by the ${PRODUCT_NAME} developer or synchronized through a ${PRODUCT_NAME} account. Your browser may synchronize bookmarks through its own account and sync settings; that is controlled by the browser provider, not ${PRODUCT_NAME}. Uninstalling ${PRODUCT_NAME} normally removes its extension preferences but does not remove your browser bookmarks.</p>`,
+          `<p>Your bookmarks remain in the browser’s bookmark store. ${PRODUCT_NAME} does not make a separate copy of the bookmark tree in its extension storage. When you create, edit, move, or delete a bookmark in ${PRODUCT_NAME}, the change is made directly to that store.</p><p>Bookmark usage records stay on your device and are never uploaded. Hiding the bookmark dock does not stop recording or clear existing records. When you delete a bookmark, ${PRODUCT_NAME} removes its usage record.</p><p>Preferences are saved in local extension storage. They are not uploaded to a server operated by the ${PRODUCT_NAME} developer or synchronized through a ${PRODUCT_NAME} account. Your browser may synchronize bookmarks through its own account and sync settings; that is controlled by the browser provider, not ${PRODUCT_NAME}. Uninstalling ${PRODUCT_NAME} normally removes its extension preferences but does not remove your browser bookmarks.</p>`,
         ],
         [
           "permissions",
           "4. Browser permissions",
-          `<ul><li><strong>bookmarks:</strong> reads and displays your browser bookmark tree whenever the new-tab page is used, listens for bookmark changes, and lets you create, edit, move, reorder, and delete bookmarks and folders directly.</li><li><strong>contextMenus:</strong> adds a right-click command for searching text you have selected with your chosen search engine, listing browser default first.</li><li><strong>search:</strong> runs searches through Chrome’s Search API using your browser’s default search engine.</li><li><strong>storage:</strong> saves search-engine settings, language, wallpaper settings, icon size, and other preferences locally.</li></ul>`,
+          `<ul><li><strong>bookmarks:</strong> reads and displays your browser bookmark tree whenever the new-tab page is used, listens for bookmark changes, and lets you create, edit, move, reorder, and delete bookmarks and folders directly.</li><li><strong>contextMenus:</strong> adds a right-click command for searching text you have selected with your chosen search engine, listing browser default first.</li><li><strong>search:</strong> runs searches through Chrome’s Search API using your browser’s default search engine.</li><li><strong>storage:</strong> saves bookmark usage records, search-engine settings, language, wallpaper settings, icon size, and other preferences locally.</li></ul>`,
         ],
         [
           "external-services",
@@ -104,7 +104,7 @@ const copy = isEnglish
       label: "隐私政策",
       heading: "你的新标签页，应该只属于你。",
       summary: `${PRODUCT_NAME} 没有账号系统、广告、数据分析或开发者运营的数据服务器。扩展直接使用浏览器书签树，偏好设置保存在扩展本地存储中。部分功能会向你选择的服务或图片提供商发起请求，具体说明如下。`,
-      effective: "生效日期：2026 年 7 月 30 日",
+      effective: "生效日期：2026 年 12 月 18 日",
       home: "返回 NewTab",
       contents: "本页目录",
       sections: [
@@ -116,17 +116,17 @@ const copy = isEnglish
         [
           "data",
           "2. 扩展处理的信息",
-          `<p>${PRODUCT_NAME} 仅处理实现新标签页功能所需的信息：</p><ul><li><strong>浏览器书签：</strong>浏览器书签树中的网站标题、网址、文件夹名称、书签根目录信息及排序数据。</li><li><strong>选中的文字：</strong>仅当你主动在网页右键菜单中选择 ${PRODUCT_NAME} 搜索命令时，浏览器才会把选中的文字提供给扩展，以便使用你主动选择的搜索引擎打开搜索。</li><li><strong>偏好设置：</strong>语言、选中及自定义的搜索引擎、隐藏的搜索引擎、壁纸网址、图标大小、壁纸遮罩和类似显示设置。</li></ul><p>扩展不会要求你的姓名、电子邮箱、付款信息、密码、精确位置、私人通信或健康信息。</p>`,
+          `<p>${PRODUCT_NAME} 仅处理实现新标签页功能所需的信息：</p><ul><li><strong>浏览器书签：</strong>浏览器书签树中的网站标题、网址、文件夹名称、书签根目录信息及排序数据。</li><li><strong>快捷书签：</strong>当你从新标签页打开书签时，${PRODUCT_NAME} 会在本地记录该书签的 ID、使用评分和最近打开时间。这些记录仅用于显示最常使用或最近使用的书签。扩展不会读取你的浏览历史记录。</li><li><strong>选中的文字：</strong>仅当你主动在网页右键菜单中选择 ${PRODUCT_NAME} 搜索命令时，浏览器才会把选中的文字提供给扩展，以便使用你主动选择的搜索引擎打开搜索。</li><li><strong>偏好设置：</strong>语言、选中及自定义的搜索引擎、隐藏的搜索引擎、壁纸网址、图标大小、壁纸遮罩和类似显示设置。</li></ul><p>扩展不会要求你的姓名、电子邮箱、付款信息、密码、精确位置、私人通信或健康信息。</p>`,
         ],
         [
           "local-storage",
           "3. 本地存储与保留期限",
-          `<p>你的书签保存在浏览器的书签存储中。${PRODUCT_NAME} 不会在扩展存储中额外复制整棵书签树。你在 ${PRODUCT_NAME} 中新建、编辑、移动或删除书签时，修改会直接写入浏览器书签。</p><p>偏好设置保存在扩展本地存储中，不会上传到 ${PRODUCT_NAME} 开发者运营的服务器，也不会通过 ${PRODUCT_NAME} 账号同步。浏览器可能根据你在浏览器账号中的同步设置同步书签；该行为由浏览器提供商控制，与 ${PRODUCT_NAME} 无关。卸载 ${PRODUCT_NAME} 通常会删除扩展偏好设置，但不会删除你的浏览器书签。</p>`,
+          `<p>你的书签保存在浏览器的书签存储中。${PRODUCT_NAME} 不会在扩展存储中额外复制整棵书签树。你在 ${PRODUCT_NAME} 中新建、编辑、移动或删除书签时，修改会直接写入浏览器书签。</p><p>书签使用记录仅保存在本机，不会上传。关闭快捷书签后，扩展仍会记录书签的使用情况，并保留已有记录。删除书签时，${PRODUCT_NAME} 会清除该书签的使用记录。</p><p>偏好设置保存在扩展本地存储中，不会上传到 ${PRODUCT_NAME} 开发者运营的服务器，也不会通过 ${PRODUCT_NAME} 账号同步。浏览器可能根据你在浏览器账号中的同步设置同步书签；该行为由浏览器提供商控制，与 ${PRODUCT_NAME} 无关。卸载 ${PRODUCT_NAME} 通常会删除扩展偏好设置，但不会删除你的浏览器书签。</p>`,
         ],
         [
           "permissions",
           "4. 浏览器权限",
-          `<ul><li><strong>bookmarks：</strong>在使用新标签页时读取并展示浏览器书签树、监听书签变化，并允许你直接新建、编辑、移动、排序和删除书签及文件夹。</li><li><strong>contextMenus：</strong>在右键菜单中添加命令，用你选择的搜索引擎搜索选中文字，浏览器默认排在首位。</li><li><strong>search：</strong>通过 Chrome Search API 使用浏览器默认搜索引擎执行搜索。</li><li><strong>storage：</strong>在本地保存搜索引擎设置、语言、壁纸设置、图标大小及其他偏好。</li></ul>`,
+          `<ul><li><strong>bookmarks：</strong>在使用新标签页时读取并展示浏览器书签树、监听书签变化，并允许你直接新建、编辑、移动、排序和删除书签及文件夹。</li><li><strong>contextMenus：</strong>在右键菜单中添加命令，用你选择的搜索引擎搜索选中文字，浏览器默认排在首位。</li><li><strong>search：</strong>通过 Chrome Search API 使用浏览器默认搜索引擎执行搜索。</li><li><strong>storage：</strong>在本地保存书签使用记录、搜索引擎设置、语言、壁纸设置、图标大小及其他偏好。</li></ul>`,
         ],
         [
           "external-services",
