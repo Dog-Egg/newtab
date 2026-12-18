@@ -34,6 +34,10 @@ jobs:
         run: |
           set -euo pipefail
           : "${DEPLOY_HOOK:?Missing CLOUDFLARE_DEPLOY_HOOK}"
-          curl --silent --show-error --fail --max-time 30 --request POST "$DEPLOY_HOOK" |
-            jq -e '.success == true and .result.branch == "main"' > /dev/null
+          # Cloudflare can omit branch when returning an existing queued build.
+          response=$(curl --silent --show-error --fail --max-time 30 --request POST "$DEPLOY_HOOK")
+          if ! jq -e '.success == true and (.result.branch == null or .result.branch == "main")' <<< "$response" > /dev/null; then
+            echo "::error::Cloudflare did not confirm success or returned an unexpected branch."
+            exit 1
+          fi
           echo "Cloudflare accepted the build request for main."
