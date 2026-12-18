@@ -2,6 +2,10 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import clsx from "clsx";
 
+const drawerTransition = clsx(
+  "duration-150 ease-out motion-reduce:transition-none",
+);
+
 export function Drawer({
   isOpen,
   title,
@@ -35,7 +39,8 @@ export function Drawer({
   return (
     <div
       className={clsx(
-        "absolute inset-y-0 right-0 z-[110] w-0 shrink-0 transition-[width] duration-300 ease-out motion-reduce:transition-none lg:relative lg:inset-y-auto",
+        drawerTransition,
+        "absolute inset-y-0 right-0 z-[110] w-0 shrink-0 transition-[width] lg:relative lg:inset-y-auto",
         isOpen ? "lg:w-[min(100vw,32rem)]" : "lg:w-0",
       )}
       aria-hidden={!isOpen}
@@ -44,7 +49,8 @@ export function Drawer({
       <aside
         data-drawer=""
         className={clsx(
-          "glass-panel absolute inset-y-0 right-0 flex w-[min(100vw,32rem)] flex-col overflow-hidden rounded-none bg-slate-900/[0.68] transition-transform duration-300 ease-out motion-reduce:transition-none",
+          drawerTransition,
+          "glass-panel absolute inset-y-0 right-0 flex w-[min(100vw,32rem)] flex-col overflow-hidden rounded-none bg-slate-900/[0.68] transition-transform",
           isOpen ? "translate-x-0" : "translate-x-full",
         )}
         role="dialog"
