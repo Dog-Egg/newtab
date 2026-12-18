@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Dock } from "../../components/Dock";
+import { Dock } from "./Dock";
 import { useBookmarksStore } from "../../bookmarks/store";
 import { rankBookmarks } from "./rank-bookmarks";
 

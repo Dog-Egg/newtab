@@ -5,7 +5,7 @@ import clsx from "clsx";
 import { ChevronDown, EllipsisVertical, Plus, Search, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Menu, MenuItem, MenuPopup } from "../../components/Menu";
-import { SiteIconFromUrl } from "../../components/SiteIconFromUrl";
+import { SiteIconFromUrl } from "../../shared/SiteIconFromUrl";
 import { getSearchEngineIconSource } from "./search-engine-utils";
 
 function SearchEngineGlyph({

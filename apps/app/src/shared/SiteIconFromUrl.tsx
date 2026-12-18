@@ -2,7 +2,7 @@ import { STORAGE_KEYS } from "../storage/keys";
 import { useState, type CSSProperties } from "react";
 import * as z from "zod/mini";
 import { getFaviconUrl } from "../platform/favicon";
-import { SiteIcon, type SiteIconContent } from "./SiteIcon";
+import { SiteIcon, type SiteIconContent } from "../components/SiteIcon";
 
 const LOGO_DEV_API_TOKEN = import.meta.env.VITE_LOGO_DEV_API_TOKEN?.trim();
 

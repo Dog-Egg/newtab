@@ -40,7 +40,7 @@ import {
   ContextMenuItem,
   ContextMenuPopup,
 } from "../../components/ContextMenu";
-import { SiteIconFromUrl } from "../../components/SiteIconFromUrl";
+import { SiteIconFromUrl } from "../../shared/SiteIconFromUrl";
 import { useSettingsStore } from "../settings/store";
 import {
   findBookmarkFolder,
@@ -61,7 +61,7 @@ import {
   interactiveBookmarkNodeClassName,
   BOOKMARK_NODE_SCALE_VARIABLE,
   scaledPixels,
-} from "../../components/BookmarkLink";
+} from "../../shared/BookmarkLink";
 
 const LAUNCHER_NODE_COLUMN_WIDTH_VARIABLE = "--node-column-width";
 

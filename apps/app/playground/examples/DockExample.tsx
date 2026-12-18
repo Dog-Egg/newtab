@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Dock } from "../../src/components/Dock";
+import { Dock } from "../../src/features/dock/Dock";
 
 const items = [
   { id: "mail", title: "Gmail", url: "https://mail.google.com" },

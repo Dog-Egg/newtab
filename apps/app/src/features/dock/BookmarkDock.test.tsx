@@ -10,7 +10,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { initializeBookmarks, useBookmarksStore } from "../../bookmarks/store";
 import { BookmarkDock } from "./BookmarkDock";
-import { BookmarkLink } from "../../components/BookmarkLink";
+import { BookmarkLink } from "../../shared/BookmarkLink";
 import {
   parseBookmarkUsage,
   recordBookmarkUsage,
@@ -33,7 +33,7 @@ vi.mock("@platform", () => ({
     bookmarks: { read: api.readTree, subscribe: api.subscribeTree },
   },
 }));
-vi.mock("../../components/SiteIconFromUrl", () => ({
+vi.mock("../../shared/SiteIconFromUrl", () => ({
   SiteIconFromUrl: () => <span />,
 }));
 const bookmark: BrowserBookmarkItem = {

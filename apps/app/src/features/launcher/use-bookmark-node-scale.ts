@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import { BOOKMARK_NODE_SCALE_VARIABLE } from "../../components/BookmarkLink";
+import { BOOKMARK_NODE_SCALE_VARIABLE } from "../../shared/BookmarkLink";
 import { useSettingsStore } from "../settings/store";
 
 export function useBookmarkNodeScale(enabled: boolean) {

@@ -8,7 +8,7 @@ import {
   BookmarkLink,
   type BookmarkLinkItem,
   type BookmarkLinkProps,
-} from "./BookmarkLink";
+} from "../../shared/BookmarkLink";
 
 type DockProps = {
   items: readonly BookmarkLinkItem[];

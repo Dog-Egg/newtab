@@ -3,7 +3,7 @@ import clsx from "clsx";
 import { LocateFixed, Search } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { SiteIconFromUrl } from "../../components/SiteIconFromUrl";
+import { SiteIconFromUrl } from "../../shared/SiteIconFromUrl";
 import {
   getSearchEngineDomain,
   getSearchEngineIconSource,
