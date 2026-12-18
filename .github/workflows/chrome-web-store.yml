@@ -1,0 +1,71 @@
+name: Publish Chrome extension
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chrome-web-store
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: chrome-web-store
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @project/app test
+      - run: pnpm build:ext
+
+      - name: Verify tagged version and package extension
+        working-directory: apps/app/dist/extension
+        run: |
+          jq -e --arg version "${GITHUB_REF_NAME#v}" \
+            '.version == $version and .version_name == $version' manifest.json
+          zip -qr "$RUNNER_TEMP/extension.zip" . -x '*.DS_Store'
+
+      - name: Upload and submit for Chrome Web Store review
+        env:
+          PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+          CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+        shell: bash
+        run: |
+          set -u
+          : "${PUBLISHER_ID:?}" "${EXTENSION_ID:?}" "${CLIENT_ID:?}" "${CLIENT_SECRET:?}" "${REFRESH_TOKEN:?}"
+          token=$(curl -fsS https://oauth2.googleapis.com/token \
+            --data-urlencode "client_id=$CLIENT_ID" \
+            --data-urlencode "client_secret=$CLIENT_SECRET" \
+            --data-urlencode "refresh_token=$REFRESH_TOKEN" \
+            -d grant_type=refresh_token | jq -er '.access_token')
+          echo "::add-mask::$token"
+
+          api=https://chromewebstore.googleapis.com
+          item="v2/publishers/$PUBLISHER_ID/items/$EXTENSION_ID"
+          auth="Authorization: Bearer $token"
+          state=$(curl --fail-with-body -sS -H "$auth" -X POST \
+            -T "$RUNNER_TEMP/extension.zip" "$api/upload/$item:upload" | jq -er '.uploadState')
+          while [[ "$state" == IN_PROGRESS ]]; do
+            sleep 10
+            state=$(curl --fail-with-body -sS -H "$auth" "$api/$item:fetchStatus" | jq -er '.lastAsyncUploadState')
+          done
+          echo "Upload status: $state"
+          [[ "$state" == SUCCEEDED ]] || exit 1
+
+          result=$(curl --fail-with-body -sS -H "$auth" -X POST "$api/$item:publish")
+          echo "$result"
+          jq -e '.state == "PENDING_REVIEW" or .state == "PUBLISHED"' <<< "$result"
