@@ -5,7 +5,11 @@ import {
   type BrowserBookmarkItem,
   type BrowserBookmarkNode,
 } from "./bookmark-tree";
-import { parseBookmarkUsage, type BookmarkUsage } from "./bookmark-usage";
+import {
+  parseBookmarkUsage,
+  reconcileBookmarkUsage,
+  type BookmarkUsage,
+} from "./bookmark-usage";
 
 type BookmarksStore = {
   isLoaded: boolean;
@@ -36,7 +40,7 @@ function deriveBookmarkData(
   return {
     bookmarkTree,
     bookmarks,
-    usage,
+    usage: reconcileBookmarkUsage(usage, bookmarks),
   };
 }
 
@@ -49,16 +53,7 @@ async function readBookmarks() {
   }
 }
 
-async function readBookmarkUsage() {
-  try {
-    return parseBookmarkUsage(await platform.bookmarkUsage.read());
-  } catch (error) {
-    console.error("Failed to read bookmark usage", error);
-    return parseBookmarkUsage(undefined);
-  }
-}
-
-export function initializeBookmarks() {
+export function initializeBookmarks(initial: Promise<BookmarkUsage>) {
   let active = true;
   let refreshVersion = 0;
   let usage = parseBookmarkUsage(undefined);
@@ -82,7 +77,10 @@ export function initializeBookmarks() {
   const loadStartup = async () => {
     const [initialTree, initialUsage] = await Promise.all([
       readBookmarks(),
-      readBookmarkUsage(),
+      initial.catch((error: unknown) => {
+        console.error("Failed to read bookmark usage", error);
+        return parseBookmarkUsage(undefined);
+      }),
     ]);
     let tree = initialTree ?? [];
     let version = 0;

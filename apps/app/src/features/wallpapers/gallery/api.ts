@@ -1,3 +1,4 @@
+import type { StorageItem } from "../../../storage/storage";
 import { platform } from "@platform";
 import * as z from "zod/mini";
 import { WALLHAVEN_ORIGIN } from "./config";
@@ -10,7 +11,11 @@ const storedPageCount = z.object({
 const pageCountMaxAge = 30 * 24 * 60 * 60 * 1000;
 const topRange = "1w";
 const sorting = "toplist";
-const pageCountStorageKey = `wallhaven.${sorting}.${topRange}.page-count`;
+const pageCountStorage = {
+  key: `wallhaven.${sorting}.${topRange}.page-count`,
+  storage: { extension: "local", web: "localStorage" },
+  schema: z.catch(z.optional(storedPageCount), undefined),
+} satisfies StorageItem;
 
 const searchResponse = z.object({
   data: z.array(
@@ -47,19 +52,18 @@ class WallpaperRequestError extends Error {
 }
 
 async function readPopularWallpaperPageCount() {
-  const stored = await platform.localStorage
-    .read(pageCountStorageKey)
+  const stored = await platform.storage
+    .read(pageCountStorage)
     .catch(() => undefined);
-  const result = storedPageCount.safeParse(stored);
-  if (!result.success) return undefined;
+  if (!stored) return undefined;
 
-  const age = Date.now() - result.data.updatedAt;
-  if (age >= 0 && age < pageCountMaxAge) return result.data.lastPage;
+  const age = Date.now() - stored.updatedAt;
+  if (age >= 0 && age < pageCountMaxAge) return stored.lastPage;
 }
 
 function cachePageCount(lastPage: number) {
-  void platform.localStorage
-    .write(pageCountStorageKey, { lastPage, updatedAt: Date.now() })
+  void platform.storage
+    .write(pageCountStorage, { lastPage, updatedAt: Date.now() })
     .catch(() => undefined);
 }
 

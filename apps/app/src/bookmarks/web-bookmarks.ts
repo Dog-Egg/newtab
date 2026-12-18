@@ -1,7 +1,8 @@
+import { usageStorage, updateBookmarkUsage } from "./bookmark-usage";
+import { webLocalStorage, webSessionStorage } from "../platform/web-storage";
 import { STORAGE_KEYS } from "../storage/keys";
 import i18n from "../i18n";
 import type { Platform } from "../platform/types";
-import { webSessionStorage } from "../platform/web-storage";
 import type { BrowserBookmarkNode } from "./bookmark-tree";
 import { browserBookmarkTreeSchema } from "./schema";
 import {
@@ -9,15 +10,7 @@ import {
   localizeWebDefaultBookmarkTree,
 } from "./web-default-bookmarks";
 
-const webBookmarkListeners = new Set<() => void>();
-
-function notifyWebBookmarkListeners() {
-  for (const listener of webBookmarkListeners) listener();
-}
-
-i18n.on("languageChanged", notifyWebBookmarkListeners);
-
-export function readStoredWebBookmarks() {
+function readStoredWebBookmarks() {
   const tree = browserBookmarkTreeSchema.parse(
     webSessionStorage.read(STORAGE_KEYS.webBookmarks),
   );
@@ -28,8 +21,6 @@ export function readStoredWebBookmarks() {
 
 function saveStoredWebBookmarks(tree: BrowserBookmarkNode[]) {
   webSessionStorage.write(STORAGE_KEYS.webBookmarks, tree);
-  // storage 事件不会回发到当前窗口，主动通知当前预览页面。
-  notifyWebBookmarkListeners();
 }
 
 function mapTree(
@@ -101,6 +92,20 @@ function findNode(
   return null;
 }
 
+function updateUsage(tree: BrowserBookmarkNode[], bookmarkId?: string) {
+  const stored = usageStorage.schema.parse(
+    webLocalStorage.read(usageStorage.key),
+  );
+  const next = updateBookmarkUsage(stored, tree, bookmarkId);
+  if (next !== stored) webLocalStorage.write(usageStorage.key, next);
+}
+
+export const webBookmarkUsage: Platform["bookmarkUsage"] = {
+  async record(bookmarkId) {
+    updateUsage(readStoredWebBookmarks(), bookmarkId);
+  },
+};
+
 export const webBookmarks: Platform["bookmarks"] = {
   read: async () => readStoredWebBookmarks(),
   create: async ({ parentId, title, url, index }) => {
@@ -147,16 +152,18 @@ export const webBookmarks: Platform["bookmarks"] = {
     return moved;
   },
   remove: async (id) => {
-    saveStoredWebBookmarks(removeFromTree(readStoredWebBookmarks(), id).tree);
+    const { tree } = removeFromTree(readStoredWebBookmarks(), id);
+    saveStoredWebBookmarks(tree);
+    updateUsage(tree);
   },
   subscribe: (onChange) => {
     const unsubscribe = webSessionStorage.subscribe(
       STORAGE_KEYS.webBookmarks,
       onChange,
     );
-    webBookmarkListeners.add(onChange);
+    i18n.on("languageChanged", onChange);
     return () => {
-      webBookmarkListeners.delete(onChange);
+      i18n.off("languageChanged", onChange);
       unsubscribe();
     };
   },

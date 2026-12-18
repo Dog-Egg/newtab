@@ -1,27 +1,18 @@
-import { STORAGE_KEYS } from "../storage/keys";
-import {
-  parseBookmarkUsage,
-  updateBookmarkUsage,
-} from "../bookmarks/bookmark-usage";
-import {
-  BOOKMARK_USAGE_MESSAGE_TYPES,
-  bookmarkUsageMessageSchema,
-} from "../bookmarks/bookmark-usage-messages";
+import { usageStorage, updateBookmarkUsage } from "../bookmarks/bookmark-usage";
+import { bookmarkUsageMessageSchema } from "../bookmarks/bookmark-usage-messages";
 import { getBookmarkTree } from "../platform/chrome-bookmarks";
-import { getChromeStorage, setChromeStorage } from "../platform/chrome-storage";
+import { chromeStorage } from "../platform/chrome-storage";
 
 // One writer serializes clicks from all new tabs, including bookmark cleanup.
 let pending: Promise<unknown> = Promise.resolve();
 function updateUsage(bookmarkId?: string) {
   const operation = pending.then(async () => {
-    const tree = await getBookmarkTree();
-    const stored = parseBookmarkUsage(
-      await getChromeStorage(STORAGE_KEYS.bookmarkUsage),
-    );
+    const [tree, stored] = await Promise.all([
+      getBookmarkTree(),
+      chromeStorage.read(usageStorage),
+    ]);
     const next = updateBookmarkUsage(stored, tree, bookmarkId);
-    if (next !== stored)
-      await setChromeStorage(STORAGE_KEYS.bookmarkUsage, next);
-    return next;
+    if (next !== stored) await chromeStorage.write(usageStorage, next);
   });
   pending = operation.catch(() => {});
   return operation;
@@ -32,18 +23,8 @@ export function registerBookmarkUsage() {
     (message: unknown, _sender, sendResponse) => {
       const result = bookmarkUsageMessageSchema.safeParse(message);
       if (!result.success) return;
-      const request = result.data;
-      void updateUsage(
-        request.type === BOOKMARK_USAGE_MESSAGE_TYPES.record
-          ? request.bookmarkId
-          : undefined,
-      ).then(
-        (usage) =>
-          sendResponse(
-            request.type === BOOKMARK_USAGE_MESSAGE_TYPES.read
-              ? { usage }
-              : { success: true },
-          ),
+      void updateUsage(result.data.bookmarkId).then(
+        () => sendResponse({ success: true }),
         (error: unknown) =>
           sendResponse({
             error: error instanceof Error ? error.message : String(error),

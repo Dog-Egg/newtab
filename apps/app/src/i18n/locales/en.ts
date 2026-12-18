@@ -12,6 +12,7 @@ export const en = {
     loading: "Loading",
   },
   app: {
+    loadFailed: "Could not load some settings. Using defaults.",
     title: "New Tab",
     openSettings: "Open settings",
     randomWallpaper: "Random wallpaper",
@@ -28,7 +29,6 @@ export const en = {
     browserDefault: "Enter search keywords",
     google: "Search with Google",
     failed: "Search failed. Please try again.",
-    loadFailed: "Could not load search engines. Using defaults.",
     saveFailed: "Failed to save search settings. Please try again.",
     browserDefaultShort: "Default",
     browserDefaultName: "Browser default search engine",

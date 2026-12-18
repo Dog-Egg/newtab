@@ -1,7 +1,7 @@
-import { STORAGE_KEYS } from "../storage/keys";
+import { usageStorage } from "../bookmarks/bookmark-usage";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerBookmarkUsage } from "./bookmark-usage";
-import { BOOKMARK_USAGE_MESSAGE_TYPES } from "../bookmarks/bookmark-usage-messages";
+
 import type { BrowserBookmarkNode } from "../bookmarks/bookmark-tree";
 
 const storage = vi.hoisted(() => ({
@@ -10,8 +10,7 @@ const storage = vi.hoisted(() => ({
   tree: vi.fn(),
 }));
 vi.mock("../platform/chrome-storage", () => ({
-  getChromeStorage: storage.read,
-  setChromeStorage: storage.save,
+  chromeStorage: { read: storage.read, write: storage.save },
 }));
 vi.mock("../platform/chrome-bookmarks", () => ({
   getBookmarkTree: storage.tree,
@@ -35,8 +34,8 @@ describe("background bookmark usage", () => {
       { type: "item", id: "a", title: "A", url: "https://a.example/" },
     ];
     storage.read.mockImplementation(async (key) => {
-      expect(key).toBe(STORAGE_KEYS.bookmarkUsage);
-      return saved;
+      expect(key).toBe(usageStorage);
+      return usageStorage.schema.parse(saved);
     });
     storage.save.mockImplementation(async (_key, value) => {
       saved = value;
@@ -51,8 +50,9 @@ describe("background bookmark usage", () => {
       null,
       {},
       { type: "unrelated" },
-      { type: BOOKMARK_USAGE_MESSAGE_TYPES.record },
-      { type: BOOKMARK_USAGE_MESSAGE_TYPES.record, bookmarkId: 123 },
+      { type: "bookmark-usage:read" },
+      { type: "bookmark-usage:record" },
+      { type: "bookmark-usage:record", bookmarkId: 123 },
     ]) {
       expect(handler(message, {}, sendResponse)).toBeUndefined();
     }
@@ -60,42 +60,31 @@ describe("background bookmark usage", () => {
     expect(storage.tree).not.toHaveBeenCalled();
     const request = (type: string, bookmarkId?: string) =>
       new Promise<{
-        usage?: { entries: Record<string, { score: number }> };
         success?: boolean;
         error?: string;
       }>((resolve) => {
         expect(handler({ type, bookmarkId }, {}, resolve)).toBe(true);
       });
     const results = await Promise.all(
-      Array.from({ length: 10 }, () =>
-        request(BOOKMARK_USAGE_MESSAGE_TYPES.record, "a"),
-      ),
+      Array.from({ length: 10 }, () => request("bookmark-usage:record", "a")),
     );
     expect(results).toEqual(
       Array.from({ length: 10 }, () => ({ success: true })),
     );
-    expect(
-      (await request(BOOKMARK_USAGE_MESSAGE_TYPES.read)).usage?.entries.a.score,
-    ).toBe(10);
     expect(saved).toEqual({
       version: 1,
       entries: { a: { score: 10, lastUpdated: 1000 } },
     });
     storage.save.mockRejectedValueOnce(new Error("disk full"));
-    expect(
-      (await request(BOOKMARK_USAGE_MESSAGE_TYPES.record, "a")).error,
-    ).toBe("disk full");
-    expect(await request(BOOKMARK_USAGE_MESSAGE_TYPES.record, "a")).toEqual({
+    expect((await request("bookmark-usage:record", "a")).error).toBe(
+      "disk full",
+    );
+    expect(await request("bookmark-usage:record", "a")).toEqual({
       success: true,
     });
-    expect(
-      (await request(BOOKMARK_USAGE_MESSAGE_TYPES.read)).usage?.entries.a.score,
-    ).toBe(11);
+    expect(saved).toMatchObject({ entries: { a: { score: 11 } } });
     tree = [];
     onRemoved.addListener.mock.calls[0][0]();
-    expect(
-      (await request(BOOKMARK_USAGE_MESSAGE_TYPES.read)).usage?.entries,
-    ).toEqual({});
-    expect(saved).toEqual({ version: 1, entries: {} });
+    await vi.waitFor(() => expect(saved).toEqual({ version: 1, entries: {} }));
   });
 });

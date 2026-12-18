@@ -9,6 +9,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useSearchSettingsStore } from "./use-search-engine-settings";
 import { SearchEngineBox } from "./SearchEngineBox";
 import { STORAGE_KEYS } from "../../storage/keys";
 import { MainDialogPortal } from "../../components/Dialog";
@@ -25,7 +26,6 @@ const { search, storage, errorToast, bookmarkState } = vi.hoisted(() => ({
       (() => Promise<void>) | undefined,
   },
   storage: {
-    read: vi.fn<(key: string) => Promise<StoredSearchEngineSettings>>(),
     write:
       vi.fn<
         (key: string, settings: StoredSearchEngineSettings) => Promise<void>
@@ -34,7 +34,7 @@ const { search, storage, errorToast, bookmarkState } = vi.hoisted(() => ({
   errorToast: vi.fn(),
 }));
 vi.mock("@platform", () => ({
-  platform: { search, preferencesStorage: storage },
+  platform: { search, storage },
 }));
 vi.mock("sonner", () => ({ toast: { error: errorToast } }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: translate }) }));
@@ -58,7 +58,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   bookmarkState.bookmarks = [];
   search.browserSearch = vi.fn().mockResolvedValue(undefined);
-  storage.read.mockResolvedValue({});
+  useSearchSettingsStore.setState({}, true);
   storage.write.mockResolvedValue(undefined);
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.stubGlobal(
@@ -187,18 +187,9 @@ describe("search engine interaction", () => {
     );
     expect(bookmarkState.recordBookmarkClick).toHaveBeenCalledTimes(3);
   });
-  it("waits for preferences and restores an existing selection", async () => {
-    let resolve!: (value: StoredSearchEngineSettings) => void;
-    storage.read.mockReturnValue(
-      new Promise((done) => {
-        resolve = done;
-      }),
-    );
+  it("uses the injected selection immediately", async () => {
+    useSearchSettingsStore.setState({ selectedEngineId: "bing" });
     mount();
-    expect((screen.getByRole("textbox") as HTMLTextAreaElement).disabled).toBe(
-      true,
-    );
-    await act(async () => resolve({ selectedEngineId: "bing" }));
     await ready();
     submitSearch();
     expect(window.open).toHaveBeenCalledWith(
@@ -217,7 +208,7 @@ describe("search engine interaction", () => {
     fireEvent.click(screen.getByRole("button", { name: "Bing" }));
     await waitFor(() =>
       expect(storage.write).toHaveBeenCalledWith(
-        STORAGE_KEYS.searchEngineSettings,
+        expect.objectContaining({ key: STORAGE_KEYS.searchEngineSettings }),
         {
           selectedEngineId: "bing",
         },
@@ -288,22 +279,13 @@ describe("search engine interaction", () => {
     expect(search.browserSearch).toHaveBeenCalledWith("bing\nsecond line");
   });
 
-  it("recovers from a preference read failure", async () => {
-    storage.read.mockRejectedValue(new Error("storage failed"));
-    mount();
-    await ready();
-    expect(errorToast).toHaveBeenCalledWith("search.loadFailed");
-    submitSearch();
-    expect(search.browserSearch).toHaveBeenCalledWith("hello");
-  });
-
   it("preserves invalid legacy URLs, blocks searching, and repairs the engine in its editor", async () => {
     const legacy = {
       id: "legacy",
       name: "Legacy",
       urlFormat: "javascript:alert(1)",
     };
-    storage.read.mockResolvedValue({
+    useSearchSettingsStore.setState({
       selectedEngineId: "legacy",
       customEngines: [legacy],
     });
@@ -333,7 +315,7 @@ describe("search engine interaction", () => {
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(storage.write).toHaveBeenCalledWith(
-      STORAGE_KEYS.searchEngineSettings,
+      expect.objectContaining({ key: STORAGE_KEYS.searchEngineSettings }),
       {
         selectedEngineId: "legacy",
         customEngines: [{ ...legacy, urlFormat: "https://example.com/?q=%s" }],
@@ -379,7 +361,7 @@ describe("search engine interaction", () => {
   });
 
   it("edits a preset and deletes the selected override with a fallback", async () => {
-    storage.read.mockResolvedValue({ selectedEngineId: "google" });
+    useSearchSettingsStore.setState({ selectedEngineId: "google" });
     mount();
     await ready();
     await actions("Google", "edit");
@@ -398,7 +380,7 @@ describe("search engine interaction", () => {
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(storage.write).toHaveBeenLastCalledWith(
-      STORAGE_KEYS.searchEngineSettings,
+      expect.objectContaining({ key: STORAGE_KEYS.searchEngineSettings }),
       {
         selectedEngineId: "_default_",
         hiddenDefaultEngineIds: ["google"],
@@ -408,7 +390,7 @@ describe("search engine interaction", () => {
   });
   it("keeps legacy entries when saving another selection and reports a failed selection save", async () => {
     const legacy = { id: "legacy", name: "Legacy", urlFormat: "invalid" };
-    storage.read.mockResolvedValue({ customEngines: [legacy] });
+    useSearchSettingsStore.setState({ customEngines: [legacy] });
     storage.write.mockRejectedValue(new Error("write failed"));
     mount();
     await ready();
@@ -418,7 +400,7 @@ describe("search engine interaction", () => {
       expect(errorToast).toHaveBeenCalledWith("search.saveFailed"),
     );
     expect(storage.write).toHaveBeenCalledWith(
-      STORAGE_KEYS.searchEngineSettings,
+      expect.objectContaining({ key: STORAGE_KEYS.searchEngineSettings }),
       {
         selectedEngineId: "bing",
         customEngines: [legacy],
@@ -436,7 +418,7 @@ describe("search engine interaction", () => {
       name: "Custom",
       urlFormat: "https://example.com",
     };
-    storage.read.mockResolvedValue({
+    useSearchSettingsStore.setState({
       selectedEngineId: "custom",
       hiddenDefaultEngineIds: ["google", "bing"],
       customEngines: [custom],
@@ -453,7 +435,7 @@ describe("search engine interaction", () => {
 
   it("keeps edits to the web fallback when all presets were hidden", async () => {
     search.browserSearch = undefined;
-    storage.read.mockResolvedValue({
+    useSearchSettingsStore.setState({
       hiddenDefaultEngineIds: ["google", "bing"],
     });
     mount();
@@ -471,7 +453,7 @@ describe("search engine interaction", () => {
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(storage.write).toHaveBeenLastCalledWith(
-      STORAGE_KEYS.searchEngineSettings,
+      expect.objectContaining({ key: STORAGE_KEYS.searchEngineSettings }),
       {
         hiddenDefaultEngineIds: ["bing"],
         customEngines: [
@@ -496,7 +478,7 @@ describe("search engine interaction", () => {
 
   it("deletes a custom engine with available presets and falls back to Google on the web", async () => {
     search.browserSearch = undefined;
-    storage.read.mockResolvedValue({
+    useSearchSettingsStore.setState({
       selectedEngineId: "custom",
       customEngines: [
         { id: "custom", name: "Custom", urlFormat: "https://example.com" },
@@ -511,7 +493,7 @@ describe("search engine interaction", () => {
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(storage.write).toHaveBeenLastCalledWith(
-      STORAGE_KEYS.searchEngineSettings,
+      expect.objectContaining({ key: STORAGE_KEYS.searchEngineSettings }),
       {
         selectedEngineId: "google",
         customEngines: [],

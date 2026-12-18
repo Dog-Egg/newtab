@@ -1,23 +1,17 @@
 import { expect, it, vi } from "vitest";
-import { STORAGE_KEYS } from "../../storage/keys";
-import { useDockStore } from "./store";
+import { dockStorage, useDockStore } from "./store";
 
-const storage = vi.hoisted(() => ({
-  read: vi.fn().mockResolvedValue({ mode: "off" }),
-  write: vi.fn().mockResolvedValue(undefined),
-  subscribe: vi.fn(),
-}));
+const write = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+vi.mock("@platform", () => ({ platform: { storage: { write } } }));
 
-vi.mock("@platform", () => ({ platform: { preferencesStorage: storage } }));
-
-it("restores a hidden dock and follows preference changes without writing back", () => {
-  expect(storage.read).toHaveBeenCalledWith(STORAGE_KEYS.dockSettings);
+it("applies validated settings without writing back and saves local edits", () => {
+  useDockStore.setState(dockStorage.schema.parse({ mode: "off" }));
   expect(useDockStore.getState().mode).toBe("off");
-  const [key, onChange] = storage.subscribe.mock.calls[0];
-  expect(key).toBe(STORAGE_KEYS.dockSettings);
-  onChange({ mode: "recent" });
-  expect(useDockStore.getState().mode).toBe("recent");
-  onChange({ mode: "invalid" });
+  useDockStore.setState(dockStorage.schema.parse({ mode: "invalid" }));
   expect(useDockStore.getState().mode).toBe("frequent");
-  expect(storage.write).not.toHaveBeenCalled();
+  expect(write).not.toHaveBeenCalled();
+  useDockStore.getState().setMode("recent");
+  expect(write).toHaveBeenCalledExactlyOnceWith(dockStorage, {
+    mode: "recent",
+  });
 });

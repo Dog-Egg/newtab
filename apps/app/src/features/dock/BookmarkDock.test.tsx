@@ -29,13 +29,8 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@platform", () => ({
   platform: {
-    preferencesStorage: {
-      read: async () => undefined,
-      write: api.saveMode,
-      subscribe: vi.fn(),
-    },
+    storage: { write: api.saveMode },
     bookmarkUsage: {
-      read: api.read,
       record: api.record,
     },
     bookmarks: { read: api.readTree, subscribe: api.subscribeTree },
@@ -114,7 +109,7 @@ afterEach(() => {
 function mount(bookmarks = [bookmark]) {
   disposeBookmarks?.();
   api.readTree.mockResolvedValue(bookmarks);
-  disposeBookmarks = initializeBookmarks();
+  disposeBookmarks = initializeBookmarks(api.read());
   return render(
     <>
       <BookmarkLink
@@ -335,10 +330,16 @@ describe("bookmark dock integration", () => {
     expect(titles()).toEqual(["Example", "Other"]);
     fireEvent.change(select, { target: { value: "recent" } });
     expect(titles()).toEqual(["Other", "Example"]);
-    expect(api.saveMode).toHaveBeenCalledWith("k001", { mode: "recent" });
+    expect(api.saveMode).toHaveBeenCalledWith(
+      expect.objectContaining({ key: "k001" }),
+      { mode: "recent" },
+    );
     fireEvent.change(select, { target: { value: "off" } });
     expect(screen.queryByRole("navigation")).toBeNull();
-    expect(api.saveMode).toHaveBeenLastCalledWith("k001", { mode: "off" });
+    expect(api.saveMode).toHaveBeenLastCalledWith(
+      expect.objectContaining({ key: "k001" }),
+      { mode: "off" },
+    );
     fireEvent.change(select, { target: { value: "frequent" } });
     expect(titles()).toEqual(["Example", "Other"]);
   });

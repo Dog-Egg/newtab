@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Toaster } from "sonner";
+import { toast, Toaster } from "sonner";
 import clsx from "clsx";
 import { Settings as SettingsIcon } from "lucide-react";
 import { Launcher } from "./features/launcher/Launcher";
@@ -11,14 +11,14 @@ import { Drawer } from "./components/Drawer";
 import { IconButton } from "./components/IconButton";
 import { SettingsPanel } from "./features/settings/SettingsPanel";
 import { useTranslation } from "react-i18next";
-import { useBookmarkLifecycle } from "./features/launcher/use-bookmark-lifecycle";
+import { useBookmarksStore } from "./bookmarks/store";
 import { BookmarkDock } from "./features/dock/BookmarkDock";
 import { useBookmarkNodeScale } from "./features/launcher/use-bookmark-node-scale";
 
 const toastOffset = { bottom: "calc(var(--corner-inset) + 3.5rem)" };
 
-export function App() {
-  const isLoaded = useBookmarkLifecycle();
+export function App({ storageFailed }: { storageFailed: boolean }) {
+  const isLoaded = useBookmarksStore((state) => state.isLoaded);
   const { t, i18n } = useTranslation();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [hasOpenedSettings, setHasOpenedSettings] = useState(false);
@@ -28,6 +28,14 @@ export function App() {
   useEffect(() => {
     document.title = t("app.title");
   }, [i18n.resolvedLanguage, t]);
+
+  const reportedFailure = useRef(false);
+  useEffect(() => {
+    if (isLoaded && storageFailed && !reportedFailure.current) {
+      reportedFailure.current = true;
+      toast.error(t("app.loadFailed"));
+    }
+  }, [isLoaded, storageFailed, t]);
 
   const closeSettings = useCallback(() => {
     settingsButtonRef.current?.focus();

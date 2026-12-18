@@ -1,28 +1,24 @@
-import { STORAGE_KEYS } from "../../storage/keys";
+import { settingsStorage } from "../../features/settings/storage";
+import { searchStorage } from "../../features/search/storage";
+import {
+  chromeStorage,
+  onChromeStorageChange,
+} from "../../platform/chrome-storage";
 import { getLocaleFromLanguage } from "../../i18n/locale";
-import { settingsSchema } from "../../features/settings/schema";
 import { createRefreshScheduler } from "../context-menu-refresh";
-import { getLocalStorage, removeAllContextMenus } from "./chrome";
+import { removeAllContextMenus } from "./chrome";
 import {
   createSelectedTextSearchMenu,
   handleSelectedTextSearchMenuClick,
-  SELECTED_TEXT_SEARCH_MENU_STORAGE_KEYS,
 } from "./selected-text-search-menu";
 
-const CONTEXT_MENU_STORAGE_KEYS = [
-  STORAGE_KEYS.settings,
-  ...SELECTED_TEXT_SEARCH_MENU_STORAGE_KEYS,
-];
+const menuItems = { settings: settingsStorage, search: searchStorage };
 const defaultLocale = getLocaleFromLanguage(chrome.i18n.getUILanguage());
 
 async function rebuildContextMenus() {
-  const items = await getLocalStorage(CONTEXT_MENU_STORAGE_KEYS);
-  const { locale = defaultLocale } = settingsSchema.parse(
-    items[STORAGE_KEYS.settings],
-  );
-
+  const { settings, search } = await chromeStorage.readMany(menuItems);
   await removeAllContextMenus();
-  await createSelectedTextSearchMenu(items, locale);
+  await createSelectedTextSearchMenu(search, settings.locale ?? defaultLocale);
 }
 
 const refreshContextMenus = createRefreshScheduler(
@@ -32,29 +28,12 @@ const refreshContextMenus = createRefreshScheduler(
   },
 );
 
-function shouldRefreshContextMenus(
-  changes: Record<string, chrome.storage.StorageChange>,
-  areaName: string,
-) {
-  return (
-    areaName === "local" &&
-    CONTEXT_MENU_STORAGE_KEYS.some((key) => changes[key])
-  );
-}
-
-function handleContextMenuClick(info: chrome.contextMenus.OnClickData) {
-  handleSelectedTextSearchMenuClick(info);
-}
-
 export function registerContextMenus() {
   chrome.runtime.onInstalled.addListener(refreshContextMenus);
   chrome.runtime.onStartup.addListener(refreshContextMenus);
 
-  chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (shouldRefreshContextMenus(changes, areaName)) {
-      refreshContextMenus();
-    }
+  onChromeStorageChange(Object.values(menuItems), refreshContextMenus);
+  chrome.contextMenus.onClicked.addListener((info) => {
+    handleSelectedTextSearchMenuClick(info);
   });
-
-  chrome.contextMenus.onClicked.addListener(handleContextMenuClick);
 }

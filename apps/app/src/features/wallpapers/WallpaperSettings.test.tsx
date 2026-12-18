@@ -27,10 +27,18 @@ let locks: ReturnType<typeof createTestLockManager>;
 
 vi.mock("@platform", () => ({
   platform: {
-    localStorage: {
-      read: async (key: string) =>
-        key === "wallpapers" ? storage.wallpaper : pageCountCache.get(key),
-      write: async (key: string, value: unknown) => {
+    storage: {
+      read: async ({
+        key,
+        schema,
+      }: {
+        key: string;
+        schema: { parse(value: unknown): unknown };
+      }) =>
+        schema.parse(
+          key === "wallpapers" ? storage.wallpaper : pageCountCache.get(key),
+        ),
+      write: async ({ key }: { key: string }, value: unknown) => {
         if (key === "wallpapers") storage.wallpaper = value as StoredWallpaper;
         else pageCountCache.set(key, value);
       },
@@ -140,7 +148,7 @@ it("picks from a later popular page and reuses the total after a remount", async
 
   useWallpapersStore.getState().applyImage(currentUrl, "gallery");
   await act(async () => fireEvent.load(images[0]));
-  const writeStorage = vi.spyOn(platform.localStorage, "write");
+  const writeStorage = vi.spyOn(platform.storage, "write");
 
   const { unmount } = render(<RandomWallpaperButton />);
   const button = screen.getByRole<HTMLButtonElement>("button", {
@@ -163,7 +171,7 @@ it("picks from a later popular page and reuses the total after a remount", async
   });
   expect(requestedPages(fetchMock.mock.calls)).toEqual(["1", "3"]);
   expect(
-    writeStorage.mock.calls.filter(([key]) => key === pageCountKey),
+    writeStorage.mock.calls.filter(([item]) => item.key === pageCountKey),
   ).toHaveLength(1);
   expect(button.disabled).toBe(true);
   expect(storage.wallpaper?.url).toBe(currentUrl);

@@ -9,7 +9,6 @@ import {
   initializeBookmarkNavigation,
   useBookmarkNavigationStore,
 } from "./bookmark-navigation-store";
-import { useBookmarkLifecycle } from "./use-bookmark-lifecycle";
 import {
   parseBookmarkUsage,
   recordBookmarkUsage,
@@ -24,7 +23,7 @@ const api = vi.hoisted(() => ({
 vi.mock("@platform", () => ({
   platform: {
     bookmarks: { read: api.read, subscribe: api.subscribe },
-    bookmarkUsage: { read: api.readUsage, record: api.record },
+    bookmarkUsage: { record: api.record },
   },
 }));
 
@@ -62,7 +61,7 @@ beforeEach(() => {
     onChange = callback;
     return unsubscribe;
   });
-  api.readUsage.mockResolvedValue({ entries: {} });
+  api.readUsage.mockResolvedValue(parseBookmarkUsage(undefined));
   api.read.mockResolvedValue(tree);
 });
 afterEach(() => {
@@ -71,7 +70,10 @@ afterEach(() => {
   vi.useRealTimers();
 });
 async function initialize() {
-  disposers.push(initializeBookmarks(), initializeBookmarkNavigation());
+  disposers.push(
+    initializeBookmarks(api.readUsage()),
+    initializeBookmarkNavigation(),
+  );
   await act(async () => {});
 }
 
@@ -160,8 +162,31 @@ it("keeps action-only consumers from rendering on data or navigation changes", a
 });
 
 function Startup() {
-  const isLoaded = useBookmarkLifecycle();
+  const isLoaded = useBookmarksStore((state) => state.isLoaded);
   return <span>{isLoaded ? "ready" : "loading"}</span>;
+}
+
+function mountStartup() {
+  const dispose = initializeBookmarks(api.readUsage());
+  const stop = initializeBookmarkNavigation();
+  const view = render(
+    <StrictMode>
+      <Startup />
+    </StrictMode>,
+  );
+  const release = () => {
+    stop();
+    dispose();
+  };
+  disposers.push(release);
+  return {
+    container: view.container,
+    unmount() {
+      view.unmount();
+      disposers.splice(disposers.indexOf(release), 1);
+      release();
+    },
+  };
 }
 
 it("waits for delayed usage so the dock ranking exists when startup finishes", async () => {
@@ -179,7 +204,7 @@ it("waits for delayed usage so the dock ranking exists when startup finishes", a
       );
   });
   try {
-    const view = render(<Startup />);
+    const view = mountStartup();
     await act(async () => {});
     expect(useBookmarksStore.getState().bookmarkTree).toEqual([]);
     expect(view.container.textContent).toBe("loading");
@@ -202,7 +227,7 @@ it("finishes startup without a dock if the usage read fails", async () => {
   const reportError = vi.spyOn(console, "error").mockImplementation(() => {});
   api.readUsage.mockRejectedValue(error);
   try {
-    const view = render(<Startup />);
+    const view = mountStartup();
     await act(async () => {});
     expect(view.container.textContent).toBe("ready");
     expect(useBookmarksStore.getState().bookmarkTree).toEqual(tree);
@@ -216,7 +241,7 @@ it("finishes startup without a dock if the usage read fails", async () => {
   }
 });
 
-it("loads initial bookmarks inside the store and cleans up StrictMode subscriptions", async () => {
+it("reads the tree once outside StrictMode and disposes the subscription", async () => {
   const listeners = new Set<() => void>();
   api.subscribe.mockImplementation((listener) => {
     listeners.add(listener);
@@ -228,11 +253,8 @@ it("loads initial bookmarks inside the store and cleans up StrictMode subscripti
       resolveTree = resolve;
     }),
   );
-  const view = render(
-    <StrictMode>
-      <Startup />
-    </StrictMode>,
-  );
+  const view = mountStartup();
+  expect(api.read).toHaveBeenCalledOnce();
   expect(view.container.textContent).toBe("loading");
   expect(listeners.size).toBe(1);
   await act(async () => resolveTree(tree));
@@ -248,7 +270,7 @@ it("finishes startup with an empty tree when the initial read fails", async () =
   const reportError = vi.spyOn(console, "error").mockImplementation(() => {});
   api.read.mockRejectedValue(error);
   try {
-    const view = render(<Startup />);
+    const view = mountStartup();
     await act(async () => {});
     expect(view.container.textContent).toBe("ready");
     expect(useBookmarksStore.getState().bookmarkTree).toEqual([]);
@@ -274,7 +296,7 @@ it("publishes one complete startup snapshot after catching up with bookmark chan
   const catchUp = deferred<BrowserBookmarkNode[]>();
   const latestTree = [{ ...tree[0], title: "Latest root" }];
   api.readUsage.mockReturnValue(usage.promise);
-  const view = render(<Startup />);
+  const view = mountStartup();
   await act(async () => {});
   const snapshots: ReturnType<typeof useBookmarksStore.getState>[] = [];
   const stopObserving = useBookmarksStore.subscribe((state) =>
@@ -333,10 +355,10 @@ it("preserves the ready snapshot when a later refresh fails", async () => {
 it("ignores a disposed startup when its usage read finishes after a new startup", async () => {
   const oldUsage = deferred<ReturnType<typeof parseBookmarkUsage>>();
   api.readUsage.mockReturnValueOnce(oldUsage.promise);
-  const oldView = render(<Startup />);
+  const oldView = mountStartup();
   await act(async () => {});
   oldView.unmount();
-  const newView = render(<Startup />);
+  const newView = mountStartup();
   await act(async () => {});
   const snapshot = useBookmarksStore.getState();
   expect(newView.container.textContent).toBe("ready");

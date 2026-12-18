@@ -8,7 +8,7 @@ import {
 import { DEFAULT_WALLPAPER_URL, preloadWallpaper } from "./preload-wallpaper";
 import type { StoredWallpaper } from "./schema";
 import {
-  readInitialWallpaper,
+  wallpaperStorage,
   readStoredWallpaper,
   updateStoredWallpaper,
   withRandomWallpaperLock,
@@ -32,6 +32,7 @@ export function isWallpaperChangePending(application: ImageApplication | null) {
 }
 
 type WallpapersStore = {
+  nextSwitchAtOnOpen: number | undefined;
   wallpaper: VisibleWallpaper;
   history: WallpaperHistory;
   imageApplication: ImageApplication | null;
@@ -74,16 +75,27 @@ function reportStorageError(error: unknown) {
   console.error("[wallpapers] Failed to save wallpaper settings", error);
 }
 
-export async function createWallpapersStore() {
-  // Each page keeps the image it opened with, plus its own manual selections.
-  const { autoSwitch, ...initialWallpaper } = await readInitialWallpaper();
+// Each page keeps the image it opened with, plus its own manual selections.
+export function wallpaperSnapshot({
+  autoSwitch,
+  ...wallpaper
+}: StoredWallpaper) {
+  return {
+    wallpaper,
+    history: { urls: [wallpaper.url], index: 0 },
+    autoSwitchInterval: autoSwitch?.intervalMs,
+    nextSwitchAtOnOpen: autoSwitch?.nextSwitchAt,
+  };
+}
+
+export function createWallpapersStore(
+  initial = wallpaperStorage.schema.parse(undefined),
+) {
   let randomRequest: AbortController | undefined;
   let checkedOnOpen = false;
   const store = create<WallpapersStore>()((_set, get) => ({
-    wallpaper: initialWallpaper,
-    history: { urls: [initialWallpaper.url], index: 0 },
+    ...wallpaperSnapshot(initial),
     imageApplication: null,
-    autoSwitchInterval: autoSwitch?.intervalMs,
     isAutoSwitching: false,
     applyImage: (url, input) => {
       const { imageApplication } = get();
@@ -101,6 +113,8 @@ export async function createWallpapersStore() {
     checkAutoSwitchOnOpen: async () => {
       if (checkedOnOpen) return;
       checkedOnOpen = true;
+      const due = get().nextSwitchAtOnOpen;
+      if (due === undefined || due > Date.now()) return;
       await changeRandomWallpaper("auto");
     },
     navigateHistory: (step) => {
@@ -127,11 +141,11 @@ export async function createWallpapersStore() {
       ) {
         return;
       }
+      store.setState({ autoSwitchInterval: intervalMs });
       try {
         await updateStoredWallpaper(() => ({
           autoSwitch: scheduleNext(intervalMs),
         }));
-        store.setState({ autoSwitchInterval: intervalMs });
       } catch (error) {
         reportStorageError(error);
       }
@@ -294,4 +308,4 @@ export async function createWallpapersStore() {
   return store;
 }
 
-export const useWallpapersStore = await createWallpapersStore();
+export const useWallpapersStore = createWallpapersStore();

@@ -1,8 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  readSearchEngineSettings,
-  writeSearchEngineSettings,
-} from "../features/search/storage";
+import { searchStorage } from "../features/search/storage";
 
 beforeEach(() => {
   vi.resetModules();
@@ -37,16 +34,10 @@ function createChromeMock(
       treeIndex += 1;
     },
   );
-  const set = vi.fn((items: Record<string, unknown>, callback: () => void) => {
+  const set = vi.fn(async (items: Record<string, unknown>) => {
     Object.assign(storedItems, items);
-    callback();
   });
-  const storageGet = vi.fn(
-    (
-      _keys: string | string[],
-      callback: (items: Record<string, unknown>) => void,
-    ) => callback(storedItems),
-  );
+  const storageGet = vi.fn(async () => storedItems);
   const get = vi.fn();
   const move = vi.fn();
 
@@ -185,15 +176,13 @@ describe("extension engine preferences", () => {
       [],
     );
     const { platform } = await import("./extension");
-    const { read, write } = platform.preferencesStorage;
-    const settings = await readSearchEngineSettings(read);
+    const { read, write } = platform.storage;
+    const settings = await read(searchStorage);
     expect(settings.selectedEngineId).toBe("bing");
-    await writeSearchEngineSettings(write, {
+    await write(searchStorage, {
       ...settings,
       selectedEngineId: "google",
     });
-    expect((await readSearchEngineSettings(read)).selectedEngineId).toBe(
-      "google",
-    );
+    expect((await read(searchStorage)).selectedEngineId).toBe("google");
   });
 });

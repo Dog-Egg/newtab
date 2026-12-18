@@ -1,3 +1,4 @@
+import type { StorageItem } from "../../storage/storage";
 import { STORAGE_KEYS } from "../../storage/keys";
 import { platform } from "@platform";
 import { wallpapersSchema, type StoredWallpaper } from "./schema";
@@ -5,19 +6,14 @@ import { wallpapersSchema, type StoredWallpaper } from "./schema";
 const randomWallpaperLock = "wallpapers:random";
 let pendingWrite = Promise.resolve();
 
-export async function readStoredWallpaper() {
-  return wallpapersSchema.parse(
-    await platform.localStorage.read(STORAGE_KEYS.wallpapers),
-  );
-}
+export const wallpaperStorage = {
+  key: STORAGE_KEYS.wallpapers,
+  storage: { extension: "local", web: "localStorage" },
+  schema: wallpapersSchema,
+} satisfies StorageItem;
 
-export async function readInitialWallpaper() {
-  try {
-    return await readStoredWallpaper();
-  } catch (error) {
-    console.error("[wallpapers] Failed to read saved wallpaper", error);
-    return wallpapersSchema.parse(undefined);
-  }
+export function readStoredWallpaper() {
+  return platform.storage.read(wallpaperStorage);
 }
 
 export async function withRandomWallpaperLock(run: () => Promise<void>) {
@@ -37,7 +33,7 @@ export function updateStoredWallpaper(
     if (!patch) return;
 
     const { url, overlayOpacity, autoSwitch } = { ...current, ...patch };
-    await platform.localStorage.write(STORAGE_KEYS.wallpapers, {
+    await platform.storage.write(wallpaperStorage, {
       ...(url !== undefined ? { url } : {}),
       overlayOpacity,
       ...(autoSwitch ? { autoSwitch } : {}),

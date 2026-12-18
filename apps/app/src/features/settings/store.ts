@@ -32,38 +32,25 @@ async function applyLocale(locale: Settings["locale"]) {
   }
 }
 
-async function createSettingsStore() {
-  const initialSettings = await settingsStorage.read();
-  await applyLocale(initialSettings.locale);
+export const useSettingsStore = create<SettingsStore>()((_set, get) => ({
+  ...settingsStorage.schema.parse(undefined),
+  updateSettings(update) {
+    const next = getNextSettings(getSettings(get()), update);
+    void applySettings(next);
+    void platform.storage
+      .write(settingsStorage, next)
+      .catch((error: unknown) => {
+        console.error("Failed to save settings", error);
+      });
+  },
+}));
 
-  const store = create<SettingsStore>()((set, get) => {
-    const applySettingsUpdate = (update: SettingsUpdate) => {
-      const current = getSettings(get());
-      const next = getNextSettings(current, update);
-
-      if (next.locale !== current.locale) void applyLocale(next.locale);
-      set(next);
-      return next;
-    };
-
-    return {
-      ...initialSettings,
-      updateSettings: (update) => {
-        const next = applySettingsUpdate(update);
-        void settingsStorage.save(next).catch((error: unknown) => {
-          console.error("Failed to save settings", error);
-        });
-      },
-    };
+export function applySettings(settings: Settings, initial = false) {
+  const previous = useSettingsStore.getState();
+  useSettingsStore.setState({
+    locale: settings.locale,
+    nodeScale: settings.nodeScale,
   });
-
-  settingsStorage.subscribe((settings) => {
-    const current = getSettings(store.getState());
-    if (settings.locale !== current.locale) void applyLocale(settings.locale);
-    store.setState(settings);
-  });
-
-  return store;
+  if (initial || settings.locale !== previous.locale)
+    return applyLocale(settings.locale);
 }
-
-export const useSettingsStore = await createSettingsStore();

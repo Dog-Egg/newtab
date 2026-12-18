@@ -7,7 +7,7 @@ import { createTestLockManager } from "./test-lock-manager";
 
 const storage = vi.hoisted(() => ({ read: vi.fn(), write: vi.fn() }));
 
-vi.mock("@platform", () => ({ platform: { localStorage: storage } }));
+vi.mock("@platform", () => ({ platform: { storage } }));
 vi.mock("./gallery/api", () => ({ pickPopularWallpaper: vi.fn() }));
 vi.mock("./preload-wallpaper", () => ({
   DEFAULT_WALLPAPER_URL: "https://example.com/default.jpg",
@@ -46,10 +46,8 @@ afterEach(() => {
 });
 
 it("checks once per page, saves the automatic result for the next page, and skips concurrent random requests", async () => {
-  const [firstTab, secondTab] = await Promise.all([
-    createWallpapersStore(),
-    createWallpapersStore(),
-  ]);
+  const firstTab = createWallpapersStore(stored);
+  const secondTab = createWallpapersStore(stored);
   let finishLoad!: (loaded: boolean) => void;
   vi.mocked(preloadWallpaper).mockImplementationOnce(
     () =>
@@ -78,17 +76,19 @@ it("checks once per page, saves the automatic result for the next page, and skip
   expect(firstTab.getState().wallpaper.url).toBe(firstUrl);
   expect(secondTab.getState().wallpaper.url).toBe(firstUrl);
 
-  const nextTab = await createWallpapersStore();
+  const nextTab = createWallpapersStore(stored);
   expect(nextTab.getState().wallpaper.url).toBe(nextUrl);
+  storage.read.mockClear();
   await nextTab.getState().checkAutoSwitchOnOpen();
+  expect(storage.read).not.toHaveBeenCalled();
   vi.mocked(Date.now).mockReturnValue(now + intervalMs);
   await firstTab.getState().checkAutoSwitchOnOpen();
   expect(pickPopularWallpaper).toHaveBeenCalledOnce();
 });
 
 it("restarts the plan after manual random and keeps the other page's image", async () => {
-  const firstTab = await createWallpapersStore();
-  const secondTab = await createWallpapersStore();
+  const firstTab = createWallpapersStore(stored);
+  const secondTab = createWallpapersStore(stored);
   await firstTab.getState().applyRandomImage();
   await secondTab.getState().checkAutoSwitchOnOpen();
 
@@ -100,7 +100,7 @@ it("restarts the plan after manual random and keeps the other page's image", asy
 
 it("restarts the plan after automatic failure and preserves it after manual failure", async () => {
   vi.mocked(pickPopularWallpaper).mockRejectedValue(new Error("offline"));
-  const tab = await createWallpapersStore();
+  const tab = createWallpapersStore(stored);
   await tab.getState().applyRandomImage();
   expect(tab.getState().imageApplication).toEqual({
     input: "random",
@@ -114,7 +114,7 @@ it("restarts the plan after automatic failure and preserves it after manual fail
 });
 
 it("merges overlay edits from an old page with the latest saved URL and schedule", async () => {
-  const tab = await createWallpapersStore();
+  const tab = createWallpapersStore(stored);
   await tab.getState().checkAutoSwitchOnOpen();
   tab.getState().setOverlayOpacity(0.6);
   tab.getState().setOverlayOpacity(0.7);
@@ -136,7 +136,7 @@ it("merges overlay edits from an old page with the latest saved URL and schedule
 });
 
 it("discards an automatic result when the interval is switched off during loading", async () => {
-  const tab = await createWallpapersStore();
+  const tab = createWallpapersStore(stored);
   let finishLoad!: (loaded: boolean) => void;
   vi.mocked(preloadWallpaper).mockImplementationOnce(
     () =>

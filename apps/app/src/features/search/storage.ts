@@ -1,20 +1,9 @@
-import { STORAGE_KEYS, type StorageKey } from "../../storage/keys";
-import {
-  searchEngineSettingsSchema,
-  type StoredSearchEngineSettings,
-} from "./schema";
+import { STORAGE_KEYS } from "../../storage/keys";
+import type { StorageItem } from "../../storage/storage";
+import { searchEngineSettingsSchema } from "./schema";
 
-export async function readSearchEngineSettings(
-  read: (key: StorageKey) => Promise<unknown>,
-) {
-  return searchEngineSettingsSchema.parse(
-    await read(STORAGE_KEYS.searchEngineSettings),
-  );
-}
-
-export function writeSearchEngineSettings(
-  write: (key: StorageKey, value: unknown) => Promise<void>,
-  settings: StoredSearchEngineSettings,
-) {
-  return write(STORAGE_KEYS.searchEngineSettings, settings);
-}
+export const searchStorage = {
+  key: STORAGE_KEYS.searchEngineSettings,
+  storage: { extension: "local", web: "sessionStorage" },
+  schema: searchEngineSettingsSchema,
+} satisfies StorageItem;

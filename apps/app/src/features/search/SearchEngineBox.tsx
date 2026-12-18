@@ -44,7 +44,6 @@ export function SearchEngineBox() {
   const {
     engines: searchEngines,
     selectedEngine,
-    isLoaded: isSettingsLoaded,
     isSaving,
     select,
     save,
@@ -193,7 +192,6 @@ export function SearchEngineBox() {
   }
 
   function handleSearchSubmit() {
-    if (!isSettingsLoaded) return;
     if (activeSuggestion?.type === "bookmark") {
       openBookmarkSuggestion(activeSuggestion);
       return;
@@ -239,7 +237,7 @@ export function SearchEngineBox() {
               value={query}
               label={searchLabel}
               placeholder={searchLabel}
-              disabled={!isSettingsLoaded || isSaving}
+              disabled={isSaving}
               suggestionsOpen={isSuggestionOpen}
               onValueChange={(value) => {
                 setQuery(value);
@@ -266,7 +264,7 @@ export function SearchEngineBox() {
                   temporaryEngine={temporaryEngine}
                   showEngineName={isMultiline}
                   isOpen={isEngineSelectorOpen}
-                  disabled={!isSettingsLoaded || isSaving}
+                  disabled={isSaving}
                   onOpenChange={setEngineSelectorOpen}
                   onSelect={selectSearchEngine}
                   onClearTemporary={() => setTemporaryEngineId(null)}

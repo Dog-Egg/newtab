@@ -1,3 +1,5 @@
+import type { StorageItem } from "../storage/storage";
+import { STORAGE_KEYS } from "../storage/keys";
 import * as z from "zod/mini";
 import {
   flattenBookmarkItems,
@@ -31,6 +33,12 @@ const bookmarkUsageSchema = z.catch(
   }),
   { version: 1, entries: {} },
 );
+
+export const usageStorage = {
+  key: STORAGE_KEYS.bookmarkUsage,
+  storage: { extension: "local", web: "localStorage" },
+  schema: bookmarkUsageSchema,
+} satisfies StorageItem;
 
 export type BookmarkUsage = z.infer<typeof bookmarkUsageSchema>;
 

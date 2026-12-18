@@ -12,6 +12,7 @@ export const zhCN = {
     loading: "加载中",
   },
   app: {
+    loadFailed: "部分设置读取失败，已使用默认值。",
     title: "新标签页",
     openSettings: "打开设置",
     randomWallpaper: "随机换壁纸",
@@ -28,7 +29,6 @@ export const zhCN = {
     browserDefault: "输入关键词搜索",
     google: "使用 Google 搜索",
     failed: "搜索失败，请重试。",
-    loadFailed: "无法读取搜索引擎设置，已使用默认设置",
     saveFailed: "搜索设置保存失败，请重试。",
     browserDefaultShort: "默认",
     browserDefaultName: "浏览器默认搜索引擎",

@@ -3,14 +3,13 @@ import {
   getAvailableSearchEngines,
   submitSearch,
 } from "../features/search/search-engine-utils";
-import {
-  readSearchEngineSettings,
-  writeSearchEngineSettings,
-} from "../features/search/storage";
+import { usageStorage } from "../bookmarks/bookmark-usage";
+import { searchStorage } from "../features/search/storage";
 
 vi.mock("../i18n", () => ({
   default: {
     on: vi.fn(),
+    off: vi.fn(),
     addResourceBundle: vi.fn(),
     getFixedT: () => (key: string) => key,
     language: "en",
@@ -68,8 +67,8 @@ it("restores engine preferences, searches with the selected engine and saves edi
     },
   });
   const { platform } = await import("./web");
-  const { read, write } = platform.preferencesStorage;
-  const restored = await readSearchEngineSettings(read);
+  const { read, write } = platform.storage;
+  const restored = await read(searchStorage);
   expect(restored).toEqual(settings);
   const engines = getAvailableSearchEngines(restored, false);
   expect(engines.map((engine) => engine.id)).toEqual(["google", "custom"]);
@@ -83,13 +82,11 @@ it("restores engine preferences, searches with the selected engine and saves edi
     "_parent",
     "noreferrer",
   );
-  await writeSearchEngineSettings(write, {
+  await write(searchStorage, {
     ...restored,
     selectedEngineId: "google",
   });
-  expect((await readSearchEngineSettings(read)).selectedEngineId).toBe(
-    "google",
-  );
+  expect((await read(searchStorage)).selectedEngineId).toBe("google");
 });
 
 it("keeps Web bookmarks in session storage and usage in local storage", async () => {
@@ -131,7 +128,7 @@ it("keeps Web bookmarks in session storage and usage in local storage", async ()
       { ...tree[0], children: [] },
     ]);
     expect(onChange).toHaveBeenCalledOnce();
-    await expect(platform.bookmarkUsage.read()).resolves.toEqual({
+    await expect(platform.storage.read(usageStorage)).resolves.toEqual({
       version: 1,
       entries: {},
     });

@@ -5,13 +5,13 @@ import {
 } from "./selected-text-search-menu";
 const { createMenu, getStorage } = vi.hoisted(() => ({
   createMenu: vi.fn().mockResolvedValue(undefined),
-  getStorage: vi.fn().mockResolvedValue(undefined),
+  getStorage: vi.fn().mockResolvedValue({}),
 }));
 vi.mock("./chrome", () => ({
   createContextMenuItem: createMenu,
 }));
 vi.mock("../../platform/chrome-storage", () => ({
-  getChromeStorage: getStorage,
+  chromeStorage: { read: getStorage },
 }));
 afterEach(() => {
   vi.clearAllMocks();
@@ -66,7 +66,7 @@ describe("selected text search", () => {
       urlFormat: "javascript:alert(1)",
     };
     const stored = { "search-engine-settings": { customEngines: [entry] } };
-    await createSelectedTextSearchMenu(stored, "en");
+    await createSelectedTextSearchMenu(stored["search-engine-settings"], "en");
     expect(createMenu).toHaveBeenCalledWith(
       expect.objectContaining({ title: "Legacy" }),
     );

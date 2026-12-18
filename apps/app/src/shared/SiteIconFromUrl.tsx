@@ -1,3 +1,4 @@
+import { webLocalStorage } from "../platform/web-storage";
 import { STORAGE_KEYS } from "../storage/keys";
 import { useState, type CSSProperties } from "react";
 import * as z from "zod/mini";
@@ -54,14 +55,9 @@ class LogoFailureCache {
   constructor() {
     this.read();
     if (typeof window !== "undefined") {
-      window.addEventListener("storage", (event) => {
-        if (
-          event.storageArea === localStorage &&
-          (event.key === STORAGE_KEYS.failedSiteIcons || event.key === null)
-        ) {
-          this.failedDomains.clear();
-          this.read();
-        }
+      webLocalStorage.subscribe(STORAGE_KEYS.failedSiteIcons, () => {
+        this.failedDomains.clear();
+        this.read();
       });
     }
   }
@@ -118,7 +114,7 @@ class LogoFailureCache {
   }
 }
 
-const logoFailureCache = new LogoFailureCache();
+const logoFailureCache = LOGO_DEV_API_TOKEN ? new LogoFailureCache() : null;
 
 export function SiteIconFromUrl({
   title,
@@ -132,7 +128,7 @@ export function SiteIconFromUrl({
   const [, setLogoFailureCount] = useState(0);
   const [failedFaviconUrl, setFailedFaviconUrl] = useState<string | null>(null);
   const logoUrl = getSiteIconImageUrl(domain, format);
-  const useLogo = !!logoUrl && !logoFailureCache.has(domain);
+  const useLogo = !!logoUrl && !logoFailureCache?.has(domain);
   const faviconUrl = useLogo ? null : getFaviconUrl(url);
   const fallbackUrl = faviconUrl === failedFaviconUrl ? null : faviconUrl;
   const imageUrl = useLogo ? logoUrl : fallbackUrl;
@@ -147,7 +143,7 @@ export function SiteIconFromUrl({
       content={content}
       onImageError={(src) => {
         if (useLogo) {
-          logoFailureCache.add(domain);
+          logoFailureCache?.add(domain);
           setLogoFailureCount((count) => count + 1);
         } else {
           setFailedFaviconUrl(src);

@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
+import { create } from "zustand";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { platform } from "@platform";
@@ -11,41 +12,16 @@ import {
   getAvailableSearchEngines,
   PRESET_SEARCH_ENGINES,
 } from "./search-engine-utils";
-import { readSearchEngineSettings, writeSearchEngineSettings } from "./storage";
+import { searchStorage } from "./storage";
+
+export const useSearchSettingsStore = create<StoredSearchEngineSettings>(
+  () => ({}),
+);
 
 export function useSearchEngineSettings() {
   const { t } = useTranslation();
-  const [settings, setSettings] = useState<StoredSearchEngineSettings>({});
-  const current = useRef(settings);
-  const [isLoaded, setLoaded] = useState(false);
+  const settings = useSearchSettingsStore();
   const [isSaving, setSaving] = useState(false);
-
-  const reportLoadFailure = useEffectEvent((error: unknown) => {
-    console.error("Failed to load search engine settings", error);
-    toast.error(t("search.loadFailed"));
-  });
-
-  useEffect(() => {
-    let active = true;
-    void readSearchEngineSettings(platform.preferencesStorage.read)
-      .then((value) => {
-        if (active) {
-          current.current = value;
-          setSettings(value);
-        }
-      })
-      .catch((error: unknown) => {
-        if (active) {
-          reportLoadFailure(error);
-        }
-      })
-      .finally(() => {
-        if (active) setLoaded(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const engines = useMemo(
     () =>
@@ -62,11 +38,10 @@ export function useSearchEngineSettings() {
     engines[0];
 
   async function update(next: StoredSearchEngineSettings): Promise<boolean> {
-    current.current = next;
-    setSettings(next);
+    useSearchSettingsStore.setState(next, true);
     setSaving(true);
     try {
-      await writeSearchEngineSettings(platform.preferencesStorage.write, next);
+      await platform.storage.write(searchStorage, next);
       return true;
     } catch (error) {
       console.error("Failed to save search engine settings", error);
@@ -78,11 +53,14 @@ export function useSearchEngineSettings() {
   }
 
   function select(engineId: string) {
-    return update({ ...current.current, selectedEngineId: engineId });
+    return update({
+      ...useSearchSettingsStore.getState(),
+      selectedEngineId: engineId,
+    });
   }
 
   function save(draft: CustomEngineDraft, engineId: string) {
-    const previous = current.current;
+    const previous = useSearchSettingsStore.getState();
     const customEngines = previous.customEngines ?? [];
     const entry = { id: engineId, ...draft };
     return update({
@@ -99,7 +77,7 @@ export function useSearchEngineSettings() {
   }
 
   function add(draft: CustomEngineDraft, engineId: string) {
-    const previous = current.current;
+    const previous = useSearchSettingsStore.getState();
     return update({
       ...previous,
       selectedEngineId: engineId,
@@ -115,7 +93,7 @@ export function useSearchEngineSettings() {
   function remove(engine: UrlSearchEngine) {
     const fallback = engines.find((candidate) => candidate.id !== engine.id);
     if (!fallback) return Promise.resolve(false);
-    const previous = current.current;
+    const previous = useSearchSettingsStore.getState();
     const isPreset = PRESET_SEARCH_ENGINES.some(
       (preset) => preset.id === engine.id,
     );
@@ -137,7 +115,6 @@ export function useSearchEngineSettings() {
   return {
     engines,
     selectedEngine,
-    isLoaded,
     isSaving,
     select,
     save,
