@@ -18,6 +18,12 @@ export const en = {
     randomWallpaperFailed: "Could not switch wallpaper. Please try again.",
     randomWallpaperEmpty: "No other popular wallpaper is available right now.",
   },
+  dock: {
+    title: "Quick bookmarks",
+    frequent: "Most frequently used",
+    recent: "Recently used",
+    off: "Off",
+  },
   search: {
     browserDefault: "Enter search keywords",
     google: "Search with Google",

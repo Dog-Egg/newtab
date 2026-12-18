@@ -6,6 +6,7 @@ export const STORAGE_KEYS = {
   bookmarkUsage: "bookmark-usage",
   wallpapers: "wallpapers",
   failedSiteIcons: "site-icon:failed",
+  dockSettings: "k001",
 } as const;
 
 export type StorageKey =

@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { initializeBookmarks, useBookmarksStore } from "../../bookmarks/store";
+import { DockSettings } from "./DockSettings";
 import { BookmarkDock } from "./BookmarkDock";
 import { BookmarkLink } from "../../shared/BookmarkLink";
 import {
@@ -19,6 +20,8 @@ import {
 import type { BrowserBookmarkItem } from "../../bookmarks/bookmark-tree";
 
 const api = vi.hoisted(() => ({
+  saveMode: vi.fn().mockResolvedValue(undefined),
+
   read: vi.fn(),
   record: vi.fn(),
   readTree: vi.fn(),
@@ -26,12 +29,20 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@platform", () => ({
   platform: {
+    preferencesStorage: {
+      read: async () => undefined,
+      write: api.saveMode,
+      subscribe: vi.fn(),
+    },
     bookmarkUsage: {
       read: api.read,
       record: api.record,
     },
     bookmarks: { read: api.readTree, subscribe: api.subscribeTree },
   },
+}));
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
 }));
 vi.mock("../../shared/SiteIconFromUrl", () => ({
   SiteIconFromUrl: () => <span />,
@@ -306,6 +317,30 @@ describe("bookmark dock integration", () => {
     reopened.unmount();
     mount();
     expect(await screen.findByRole("navigation")).toBeTruthy();
+  });
+
+  it("switches ranking and hides the dock without clearing usage", async () => {
+    const other = { ...bookmark, id: "b", title: "Other" };
+    saved = recordBookmarkUsage(saved, bookmark, 1);
+    saved = recordBookmarkUsage(saved, bookmark, 2);
+    saved = recordBookmarkUsage(saved, other, 3);
+    mount([bookmark, other]);
+    render(<DockSettings />);
+    const select = screen.getByRole("combobox", { name: "dock.title" });
+    const titles = () =>
+      [...screen.getByRole("navigation").querySelectorAll("a")].map(
+        (link) => link.textContent,
+      );
+    await screen.findByRole("navigation");
+    expect(titles()).toEqual(["Example", "Other"]);
+    fireEvent.change(select, { target: { value: "recent" } });
+    expect(titles()).toEqual(["Other", "Example"]);
+    expect(api.saveMode).toHaveBeenCalledWith("k001", { mode: "recent" });
+    fireEvent.change(select, { target: { value: "off" } });
+    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(api.saveMode).toHaveBeenLastCalledWith("k001", { mode: "off" });
+    fireEvent.change(select, { target: { value: "frequent" } });
+    expect(titles()).toEqual(["Example", "Other"]);
   });
 
   it("keeps the current dock order until the app is reopened", async () => {

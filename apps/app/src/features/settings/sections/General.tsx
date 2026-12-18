@@ -1,6 +1,7 @@
 import { platform } from "@platform";
 import { useTranslation } from "react-i18next";
 import { Select } from "../../../components/Select";
+import { DockSettings } from "../../dock/DockSettings";
 import { LauncherSizeSettings } from "../../launcher/LauncherSizeSettings";
 import type { Settings } from "../schema";
 import { useSettingsStore } from "../store";
@@ -39,6 +40,7 @@ export function GeneralSettings() {
       </section>
 
       <LauncherSizeSettings />
+      <DockSettings />
     </div>
   );
 }

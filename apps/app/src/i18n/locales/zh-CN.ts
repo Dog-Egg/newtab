@@ -18,6 +18,12 @@ export const zhCN = {
     randomWallpaperFailed: "切换壁纸失败，请重试。",
     randomWallpaperEmpty: "暂时没有其他可选的热门壁纸。",
   },
+  dock: {
+    title: "快捷书签",
+    frequent: "最常使用",
+    recent: "最近使用",
+    off: "关闭",
+  },
   search: {
     browserDefault: "输入关键词搜索",
     google: "使用 Google 搜索",
