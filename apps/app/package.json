@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite --mode web",
     "predev:ext": "pnpm run generate:icons",
-    "dev:ext": "vite build --mode extension --watch",
+    "dev:ext": "NODE_ENV=development vite build --mode extension --watch",
     "playground": "vite playground",
     "build:web": "tsc && vite build --mode web",
     "prebuild:ext": "pnpm run generate:icons",

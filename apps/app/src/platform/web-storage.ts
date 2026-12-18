@@ -1,5 +1,5 @@
 import type { StorageKey } from "../storage/keys";
-import { createStorage, shareEvent } from "../storage/storage";
+import { createStorage, logStorage, shareEvent } from "../storage/storage";
 
 const changes = shareEvent<Pick<StorageEvent, "key" | "storageArea">>(
   (emit) => {
@@ -8,9 +8,10 @@ const changes = shareEvent<Pick<StorageEvent, "key" | "storageArea">>(
   },
 );
 
-function createWebStorage(getStorage: () => Storage) {
+function createWebStorage(area: "localStorage" | "sessionStorage") {
   function read(key: StorageKey): unknown {
-    const saved = getStorage().getItem(key);
+    logStorage(area, "getItem", key);
+    const saved = window[area].getItem(key);
     if (saved === null) return undefined;
     try {
       return JSON.parse(saved);
@@ -21,8 +22,10 @@ function createWebStorage(getStorage: () => Storage) {
   return {
     read,
     write(key: StorageKey, value: unknown) {
-      const storageArea = getStorage();
-      storageArea.setItem(key, JSON.stringify(value));
+      const storageArea = window[area];
+      const saved = JSON.stringify(value);
+      logStorage(area, "setItem", key);
+      storageArea.setItem(key, saved);
       // Browsers only dispatch storage events to other documents.
       changes.emit({ storageArea, key });
     },
@@ -30,7 +33,7 @@ function createWebStorage(getStorage: () => Storage) {
       return changes.subscribe((event) => {
         if (
           (event.key === key || event.key === null) &&
-          event.storageArea === getStorage()
+          event.storageArea === window[area]
         )
           notify();
       });
@@ -38,8 +41,8 @@ function createWebStorage(getStorage: () => Storage) {
   };
 }
 
-export const webSessionStorage = createWebStorage(() => window.sessionStorage);
-export const webLocalStorage = createWebStorage(() => window.localStorage);
+export const webSessionStorage = createWebStorage("sessionStorage");
+export const webLocalStorage = createWebStorage("localStorage");
 const areas = {
   localStorage: webLocalStorage,
   sessionStorage: webSessionStorage,

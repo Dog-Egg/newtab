@@ -1,5 +1,6 @@
 import {
   createStorage,
+  logStorage,
   shareEvent,
   type StorageItem,
 } from "../storage/storage";
@@ -33,8 +34,14 @@ export function onChromeStorageChange(
 }
 
 export const chromeStorage = createStorage("extension", {
-  get: (area, keys) => chrome.storage[area].get(keys),
-  set: (area, key, value) => chrome.storage[area].set({ [key]: value }),
+  get(area, keys) {
+    logStorage(area, "get", keys);
+    return chrome.storage[area].get(keys);
+  },
+  set(area, key, value) {
+    logStorage(area, "set", key);
+    return chrome.storage[area].set({ [key]: value });
+  },
   subscribe: (area, key, notify) =>
     changes.subscribe((event) => {
       if (event.area === area && event.items[key])

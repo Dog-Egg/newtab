@@ -16,6 +16,14 @@ type Snapshot<D extends Items> = {
 type Values = Record<string, unknown>;
 type Listener<T> = (event: T) => void;
 
+export function logStorage(
+  area: StorageItem["storage"][keyof StorageItem["storage"]],
+  operation: "get" | "set" | "getItem" | "setItem",
+  keys: StorageKey | StorageKey[],
+) {
+  if (import.meta.env.DEV) console.log(`[storage] ${area}.${operation}`, keys);
+}
+
 // One native listener per event source, independent of the number of subscribers.
 export function shareEvent<T>(listen: (emit: Listener<T>) => () => void) {
   const listeners = new Set<Listener<T>>();
