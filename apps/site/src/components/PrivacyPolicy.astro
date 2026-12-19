@@ -1,178 +1,246 @@
 ---
+import LanguageLinks from "./LanguageLinks.astro";
+import { localizedRoutes, type Locale } from "../i18n/routes";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { createPageStructuredData } from "../utils/structured-data";
 import projectConfig from "../../../../project.config.json";
 import logo from "../../../../assets/logo.svg";
 
 interface Props {
-  locale: "en" | "zh";
+  locale: Locale;
 }
 
 const { locale } = Astro.props;
-const isEnglish = locale === "en";
 const PRODUCT_NAME = projectConfig.product.name;
-const homeUrl = isEnglish ? "/" : "/zh/";
-const languageUrl = isEnglish ? "/zh/privacy/" : "/privacy/";
-const languageLabel = isEnglish ? "中文" : "English";
-const pagePath = isEnglish ? "/privacy/" : "/zh/privacy/";
-const alternates = [
-  { lang: "en", path: "/privacy/" },
-  { lang: "zh-CN", path: "/zh/privacy/" },
-  { lang: "x-default", path: "/privacy/" },
-];
+const { homeUrl, pagePath, languageLinks, alternates } = localizedRoutes(
+  locale,
+  "privacy/",
+);
 const sourceUrl = projectConfig.links.source;
 const issuesUrl = `${sourceUrl}/issues`;
 
-const copy = isEnglish
-  ? {
-      lang: "en",
-      title: `Privacy Policy — ${PRODUCT_NAME}`,
-      description: `How ${PRODUCT_NAME} handles browser bookmarks, settings, selected-text searches, and third-party requests.`,
-      label: "PRIVACY POLICY",
-      heading: "Your new tab should stay yours.",
-      summary: `${PRODUCT_NAME} has no account system, advertising, analytics, or developer-operated data server. It works directly with your browser’s bookmark tree, while preferences stay in local extension storage. Some features make requests to services you choose or to image providers, as explained below.`,
-      effective: "Effective December 18, 2026",
-      home: "Back to NewTab",
-      contents: "On this page",
-      sections: [
-        [
-          "scope",
-          "1. Scope",
-          `<p>This policy describes how the ${PRODUCT_NAME} browser extension handles information. It applies to every browser version distributed through an official browser extension store or another official channel provided by the developer. If features or permissions differ between browser versions, the disclosures for the features and permissions available in the applicable version will apply.</p>`,
-        ],
-        [
-          "data",
-          "2. Information handled by the extension",
-          `<p>${PRODUCT_NAME} handles only the information needed to provide its new-tab features:</p><ul><li><strong>Browser bookmarks:</strong> website titles, URLs, folder names, bookmark-root information, and ordering data from your browser bookmark tree.</li><li><strong>Quick bookmarks:</strong> when you open a bookmark from the new tab page, ${PRODUCT_NAME} records its ID, usage score, and last opened time locally. It uses these records only to show your most frequently or recently used bookmarks. It does not read your browsing history.</li><li><strong>Selected text:</strong> when you explicitly choose the ${PRODUCT_NAME} search command from a page’s right-click menu, the browser provides the selected text so the extension can open a search with the engine you explicitly choose.</li><li><strong>Preferences:</strong> language, selected and custom search engines, hidden search engines, wallpaper URL, icon size, wallpaper overlay, and similar display settings.</li></ul><p>The extension does not request your name, email address, payment information, passwords, precise location, personal communications, or health information.</p>`,
-        ],
-        [
-          "local-storage",
-          "3. Local storage and retention",
-          `<p>Your bookmarks remain in the browser’s bookmark store. ${PRODUCT_NAME} does not make a separate copy of the bookmark tree in its extension storage. When you create, edit, move, or delete a bookmark in ${PRODUCT_NAME}, the change is made directly to that store.</p><p>Bookmark usage records stay on your device and are never uploaded. Hiding the bookmark dock does not stop recording or clear existing records. When you delete a bookmark, ${PRODUCT_NAME} removes its usage record.</p><p>Preferences are saved in local extension storage. They are not uploaded to a server operated by the ${PRODUCT_NAME} developer or synchronized through a ${PRODUCT_NAME} account. Your browser may synchronize bookmarks through its own account and sync settings; that is controlled by the browser provider, not ${PRODUCT_NAME}. Uninstalling ${PRODUCT_NAME} normally removes its extension preferences but does not remove your browser bookmarks.</p>`,
-        ],
-        [
-          "permissions",
-          "4. Browser permissions",
-          `<ul><li><strong>bookmarks:</strong> reads and displays your browser bookmark tree whenever the new-tab page is used, listens for bookmark changes, and lets you create, edit, move, reorder, and delete bookmarks and folders directly.</li><li><strong>contextMenus:</strong> adds a right-click command for searching text you have selected with your chosen search engine, listing browser default first.</li><li><strong>search:</strong> runs searches through Chrome’s Search API using your browser’s default search engine.</li><li><strong>storage:</strong> saves bookmark usage records, search-engine settings, language, wallpaper settings, icon size, and other preferences locally.</li></ul>`,
-        ],
-        [
-          "external-services",
-          "5. Requests to external services",
-          `<p>${PRODUCT_NAME} does not send data to a developer-operated backend. The following user-facing features may contact third parties:</p><ul><li><strong>Search:</strong> when you submit a search from the new-tab page or selected-text context menu, the new-tab page defaults to your browser’s default search engine through Chrome’s Search API. If you explicitly select another engine, your query is sent directly to that provider. The selected-text context menu also offers these engines, with browser default listed first. The web demo defaults to Google and also supports switching search engines. That provider’s privacy policy applies.</li><li><strong>Opening bookmarks:</strong> when you open a bookmark, your browser connects to the destination website as it normally would.</li><li><strong>Wallpapers:</strong> the default wallpaper is loaded from Unsplash. If you set a custom wallpaper URL, your browser requests the image from that provider. The provider may receive standard request information such as your IP address and browser details.</li><li><strong>Website icons:</strong> in builds configured to show remote website logos, the extension may send the domain portion of a bookmark URL to logo.dev to request an icon. The full page path, bookmark title, and your other bookmarks are not included in that icon request.</li></ul><p>${PRODUCT_NAME} does not control these third-party services. Their own privacy policies govern the information they receive.</p>`,
-        ],
-        [
-          "sharing",
-          "6. Sharing, selling, and advertising",
-          `<p>We do not sell user data. We do not use or transfer user data for personalized advertising, retargeting, creditworthiness, lending, or unrelated purposes. The ${PRODUCT_NAME} developer does not receive or have access to your browser bookmarks or locally stored settings.</p><p>Any transmission initiated by the extension is limited to providing a disclosed feature, such as performing a search, opening a bookmark, displaying the default wallpaper, or loading an image from a URL you provide.</p>`,
-        ],
-        [
-          "limited-use",
-          "7. Supplemental disclosure for the Chrome Web Store version",
-          `<p>This section applies only to the version distributed through the Chrome Web Store. ${PRODUCT_NAME}’s use and transfer of information received from Google APIs complies with the <a href="https://developer.chrome.com/docs/webstore/program-policies/user-data-faq" rel="noreferrer">Chrome Web Store User Data Policy</a>, including the Limited Use requirements.</p><p>Information accessed through extension permissions is used only to provide or improve the extension’s single purpose and user-facing features. It is not transferred except as necessary to provide those features, comply with applicable law, protect security, or as part of a permitted business transfer. It is never used for personalized advertising, and humans are not permitted to read it except in the limited circumstances allowed by that policy.</p>`,
-        ],
-        [
-          "edge-store",
-          "8. Supplemental disclosure for the Microsoft Edge Add-ons version",
-          `<p>This section applies only to the version distributed through Microsoft Edge Add-ons. Its data-handling practices are the same as those described in this policy. The extension accesses browser bookmarks, selected text used with its context-menu search command, and locally stored settings only to provide its disclosed, user-facing features. This information is not uploaded to a developer-operated server and is not used for advertising, analytics, sale, or purposes unrelated to the extension’s functionality.</p>`,
-        ],
-        [
-          "security",
-          "9. Security",
-          `<p>${PRODUCT_NAME} minimizes data handling by using the browser’s bookmark store and browser-managed local extension storage. External resources configured by the developer use HTTPS. A custom URL you provide is subject to the security of that URL and its provider. No method of storage or transmission is completely secure, but we limit access and transmission to what the disclosed features require.</p>`,
-        ],
-        [
-          "children",
-          "10. Children’s privacy",
-          `<p>${PRODUCT_NAME} is a general-purpose browser tool and is not directed to children. We do not knowingly collect personal information from children.</p>`,
-        ],
-        [
-          "changes",
-          "11. Changes to this policy",
-          `<p>We may update this policy when the extension’s features or legal requirements change. The effective date at the top of this page will be updated when material changes are made.</p>`,
-        ],
-        [
-          "contact",
-          "12. Contact",
-          `<p>Questions or privacy requests can be submitted through <a href="${issuesUrl}">GitHub Issues</a>. Because ${PRODUCT_NAME} does not operate user accounts or a data server, we generally cannot access or recover data stored in your browser.</p>`,
-        ],
+const copy = {
+  en: {
+    lang: "en",
+    title: `Privacy Policy — ${PRODUCT_NAME}`,
+    description: `How ${PRODUCT_NAME} handles browser bookmarks, settings, selected-text searches, and third-party requests.`,
+    label: "PRIVACY POLICY",
+    heading: "Your new tab should stay yours.",
+    summary: `${PRODUCT_NAME} has no account system, advertising, analytics, or developer-operated data server. It works directly with your browser’s bookmark tree, while preferences stay in local extension storage. Some features make requests to services you choose or to image providers, as explained below.`,
+    effective: "Effective December 18, 2026",
+    home: "Back to NewTab",
+    contents: "On this page",
+    sections: [
+      [
+        "scope",
+        "1. Scope",
+        `<p>This policy describes how the ${PRODUCT_NAME} browser extension handles information. It applies to every browser version distributed through an official browser extension store or another official channel provided by the developer. If features or permissions differ between browser versions, the disclosures for the features and permissions available in the applicable version will apply.</p>`,
       ],
-    }
-  : {
-      lang: "zh-CN",
-      title: `隐私政策 — ${PRODUCT_NAME}`,
-      description: `${PRODUCT_NAME} 如何处理浏览器书签、设置、划词搜索及第三方请求。`,
-      label: "隐私政策",
-      heading: "你的新标签页，应该只属于你。",
-      summary: `${PRODUCT_NAME} 没有账号系统、广告、数据分析或开发者运营的数据服务器。扩展直接使用浏览器书签树，偏好设置保存在扩展本地存储中。部分功能会向你选择的服务或图片提供商发起请求，具体说明如下。`,
-      effective: "生效日期：2026 年 12 月 18 日",
-      home: "返回 NewTab",
-      contents: "本页目录",
-      sections: [
-        [
-          "scope",
-          "1. 适用范围",
-          `<p>本政策说明 ${PRODUCT_NAME} 浏览器扩展如何处理信息，适用于通过官方浏览器扩展商店或开发者提供的其他官方渠道分发的所有浏览器版本。如果不同浏览器版本的功能或权限存在差异，则以对应版本实际提供的功能和请求的权限相关说明为准。</p>`,
-        ],
-        [
-          "data",
-          "2. 扩展处理的信息",
-          `<p>${PRODUCT_NAME} 仅处理实现新标签页功能所需的信息：</p><ul><li><strong>浏览器书签：</strong>浏览器书签树中的网站标题、网址、文件夹名称、书签根目录信息及排序数据。</li><li><strong>快捷书签：</strong>当你从新标签页打开书签时，${PRODUCT_NAME} 会在本地记录该书签的 ID、使用评分和最近打开时间。这些记录仅用于显示最常使用或最近使用的书签。扩展不会读取你的浏览历史记录。</li><li><strong>选中的文字：</strong>仅当你主动在网页右键菜单中选择 ${PRODUCT_NAME} 搜索命令时，浏览器才会把选中的文字提供给扩展，以便使用你主动选择的搜索引擎打开搜索。</li><li><strong>偏好设置：</strong>语言、选中及自定义的搜索引擎、隐藏的搜索引擎、壁纸网址、图标大小、壁纸遮罩和类似显示设置。</li></ul><p>扩展不会要求你的姓名、电子邮箱、付款信息、密码、精确位置、私人通信或健康信息。</p>`,
-        ],
-        [
-          "local-storage",
-          "3. 本地存储与保留期限",
-          `<p>你的书签保存在浏览器的书签存储中。${PRODUCT_NAME} 不会在扩展存储中额外复制整棵书签树。你在 ${PRODUCT_NAME} 中新建、编辑、移动或删除书签时，修改会直接写入浏览器书签。</p><p>书签使用记录仅保存在本机，不会上传。关闭快捷书签后，扩展仍会记录书签的使用情况，并保留已有记录。删除书签时，${PRODUCT_NAME} 会清除该书签的使用记录。</p><p>偏好设置保存在扩展本地存储中，不会上传到 ${PRODUCT_NAME} 开发者运营的服务器，也不会通过 ${PRODUCT_NAME} 账号同步。浏览器可能根据你在浏览器账号中的同步设置同步书签；该行为由浏览器提供商控制，与 ${PRODUCT_NAME} 无关。卸载 ${PRODUCT_NAME} 通常会删除扩展偏好设置，但不会删除你的浏览器书签。</p>`,
-        ],
-        [
-          "permissions",
-          "4. 浏览器权限",
-          `<ul><li><strong>bookmarks：</strong>在使用新标签页时读取并展示浏览器书签树、监听书签变化，并允许你直接新建、编辑、移动、排序和删除书签及文件夹。</li><li><strong>contextMenus：</strong>在右键菜单中添加命令，用你选择的搜索引擎搜索选中文字，浏览器默认排在首位。</li><li><strong>search：</strong>通过 Chrome Search API 使用浏览器默认搜索引擎执行搜索。</li><li><strong>storage：</strong>在本地保存书签使用记录、搜索引擎设置、语言、壁纸设置、图标大小及其他偏好。</li></ul>`,
-        ],
-        [
-          "external-services",
-          "5. 向外部服务发起的请求",
-          `<p>${PRODUCT_NAME} 不会把数据发送到开发者运营的后端。以下面向用户的功能可能连接第三方：</p><ul><li><strong>搜索：</strong>当你从新标签页或划词搜索右键菜单提交搜索时，新标签页默认通过 Chrome Search API 使用浏览器默认搜索引擎；如果你主动选择其他引擎，搜索词会直接发送给相应提供商。划词搜索右键菜单也提供这些引擎，并将浏览器默认排在首位。网页版演示默认使用 Google，也支持切换搜索引擎。相应提供商的隐私政策适用。</li><li><strong>打开书签：</strong>打开书签时，浏览器会像正常访问网站一样连接目标网站。</li><li><strong>壁纸：</strong>默认壁纸从 Unsplash 加载。如果你设置自定义壁纸网址，浏览器会向相应提供商请求图片。提供商可能收到 IP 地址、浏览器信息等标准请求信息。</li><li><strong>网站图标：</strong>在启用远程网站标志的构建版本中，扩展可能把书签网址的域名部分发送给 logo.dev 以请求图标。该请求不会包含完整页面路径、书签标题或其他书签。</li></ul><p>${PRODUCT_NAME} 无法控制这些第三方服务；它们收到的信息受各自隐私政策约束。</p>`,
-        ],
-        [
-          "sharing",
-          "6. 分享、出售与广告",
-          `<p>我们不会出售用户数据，不会将用户数据用于或传输给第三方以提供个性化广告、再营销、信用评估、贷款或其他无关用途。${PRODUCT_NAME} 开发者不会收到，也无法访问你的浏览器书签或保存在本地的设置。</p><p>扩展发起的任何传输仅限于提供已披露的功能，例如执行搜索、打开书签、显示默认壁纸，或从你提供的网址加载图片。</p>`,
-        ],
-        [
-          "limited-use",
-          "7. Chrome 应用商店版本补充声明",
-          `<p>本节仅适用于通过 Chrome 应用商店分发的版本。${PRODUCT_NAME} 对从 Google API 获得的信息的使用和传输遵守 <a href="https://developer.chrome.com/docs/webstore/program-policies/user-data-faq" rel="noreferrer">Chrome 应用商店用户数据政策</a>，包括“有限使用”要求。</p><p>通过扩展权限访问的信息仅用于提供或改进扩展的单一用途及面向用户的功能。除非为提供这些功能、遵守适用法律、保护安全或完成政策允许的业务转移而有必要，否则不会传输这些信息；绝不会用于个性化广告。除该政策允许的有限情形外，也不允许人工读取这些信息。</p>`,
-        ],
-        [
-          "edge-store",
-          "8. Microsoft Edge 加载项版本补充说明",
-          `<p>本节仅适用于通过 Microsoft Edge 加载项商店分发的版本。该版本的数据处理方式与本政策所述一致。扩展仅为提供已披露的面向用户的功能而访问浏览器书签、用于右键搜索命令的选中文字和本地设置；这些信息不会上传至开发者运营的服务器，也不会用于广告、数据分析、出售或与扩展功能无关的用途。</p>`,
-        ],
-        [
-          "security",
-          "9. 安全",
-          `<p>${PRODUCT_NAME} 通过使用浏览器的书签存储和浏览器管理的扩展本地存储来减少数据处理。开发者配置的外部资源使用 HTTPS；你自行提供的网址则取决于该网址及其提供商的安全性。任何存储或传输方式都无法保证绝对安全，但我们将访问和传输限制在已披露功能所需范围内。</p>`,
-        ],
-        [
-          "children",
-          "10. 儿童隐私",
-          `<p>${PRODUCT_NAME} 是一款通用浏览器工具，并非专门面向儿童。我们不会有意收集儿童的个人信息。</p>`,
-        ],
-        [
-          "changes",
-          "11. 政策变更",
-          `<p>当扩展功能或法律要求发生变化时，我们可能更新本政策。如有重大变更，页面顶部的生效日期也会随之更新。</p>`,
-        ],
-        [
-          "contact",
-          "12. 联系方式",
-          `<p>如有隐私问题或请求，可通过 <a href="${issuesUrl}">GitHub Issues</a> 联系。由于 ${PRODUCT_NAME} 不运营用户账号或数据服务器，我们通常无法访问或恢复保存在你浏览器中的数据。</p>`,
-        ],
+      [
+        "data",
+        "2. Information handled by the extension",
+        `<p>${PRODUCT_NAME} handles only the information needed to provide its new-tab features:</p><ul><li><strong>Browser bookmarks:</strong> website titles, URLs, folder names, bookmark-root information, and ordering data from your browser bookmark tree.</li><li><strong>Quick bookmarks:</strong> when you open a bookmark from the new tab page, ${PRODUCT_NAME} records its ID, usage score, and last opened time locally. It uses these records only to show your most frequently or recently used bookmarks. It does not read your browsing history.</li><li><strong>Selected text:</strong> when you explicitly choose the ${PRODUCT_NAME} search command from a page’s right-click menu, the browser provides the selected text so the extension can open a search with the engine you explicitly choose.</li><li><strong>Preferences:</strong> language, selected and custom search engines, hidden search engines, wallpaper URL, icon size, wallpaper overlay, and similar display settings.</li></ul><p>The extension does not request your name, email address, payment information, passwords, precise location, personal communications, or health information.</p>`,
       ],
-    };
-const imageAlt = isEnglish
-  ? `${PRODUCT_NAME} privacy policy`
-  : `${PRODUCT_NAME} 隐私政策`;
+      [
+        "local-storage",
+        "3. Local storage and retention",
+        `<p>Your bookmarks remain in the browser’s bookmark store. ${PRODUCT_NAME} does not make a separate copy of the bookmark tree in its extension storage. When you create, edit, move, or delete a bookmark in ${PRODUCT_NAME}, the change is made directly to that store.</p><p>Bookmark usage records stay on your device and are never uploaded. Hiding the bookmark dock does not stop recording or clear existing records. When you delete a bookmark, ${PRODUCT_NAME} removes its usage record.</p><p>Preferences are saved in local extension storage. They are not uploaded to a server operated by the ${PRODUCT_NAME} developer or synchronized through a ${PRODUCT_NAME} account. Your browser may synchronize bookmarks through its own account and sync settings; that is controlled by the browser provider, not ${PRODUCT_NAME}. Uninstalling ${PRODUCT_NAME} normally removes its extension preferences but does not remove your browser bookmarks.</p>`,
+      ],
+      [
+        "permissions",
+        "4. Browser permissions",
+        `<ul><li><strong>bookmarks:</strong> reads and displays your browser bookmark tree whenever the new-tab page is used, listens for bookmark changes, and lets you create, edit, move, reorder, and delete bookmarks and folders directly.</li><li><strong>contextMenus:</strong> adds a right-click command for searching text you have selected with your chosen search engine, listing browser default first.</li><li><strong>search:</strong> runs searches through Chrome’s Search API using your browser’s default search engine.</li><li><strong>storage:</strong> saves bookmark usage records, search-engine settings, language, wallpaper settings, icon size, and other preferences locally.</li></ul>`,
+      ],
+      [
+        "external-services",
+        "5. Requests to external services",
+        `<p>${PRODUCT_NAME} does not send data to a developer-operated backend. The following user-facing features may contact third parties:</p><ul><li><strong>Search:</strong> when you submit a search from the new-tab page or selected-text context menu, the new-tab page defaults to your browser’s default search engine through Chrome’s Search API. If you explicitly select another engine, your query is sent directly to that provider. The selected-text context menu also offers these engines, with browser default listed first. The web demo defaults to Google and also supports switching search engines. That provider’s privacy policy applies.</li><li><strong>Opening bookmarks:</strong> when you open a bookmark, your browser connects to the destination website as it normally would.</li><li><strong>Wallpapers:</strong> the default wallpaper is loaded from Unsplash. If you set a custom wallpaper URL, your browser requests the image from that provider. The provider may receive standard request information such as your IP address and browser details.</li><li><strong>Website icons:</strong> in builds configured to show remote website logos, the extension may send the domain portion of a bookmark URL to logo.dev to request an icon. The full page path, bookmark title, and your other bookmarks are not included in that icon request.</li></ul><p>${PRODUCT_NAME} does not control these third-party services. Their own privacy policies govern the information they receive.</p>`,
+      ],
+      [
+        "sharing",
+        "6. Sharing, selling, and advertising",
+        `<p>We do not sell user data. We do not use or transfer user data for personalized advertising, retargeting, creditworthiness, lending, or unrelated purposes. The ${PRODUCT_NAME} developer does not receive or have access to your browser bookmarks or locally stored settings.</p><p>Any transmission initiated by the extension is limited to providing a disclosed feature, such as performing a search, opening a bookmark, displaying the default wallpaper, or loading an image from a URL you provide.</p>`,
+      ],
+      [
+        "limited-use",
+        "7. Supplemental disclosure for the Chrome Web Store version",
+        `<p>This section applies only to the version distributed through the Chrome Web Store. ${PRODUCT_NAME}’s use and transfer of information received from Google APIs complies with the <a href="https://developer.chrome.com/docs/webstore/program-policies/user-data-faq" rel="noreferrer">Chrome Web Store User Data Policy</a>, including the Limited Use requirements.</p><p>Information accessed through extension permissions is used only to provide or improve the extension’s single purpose and user-facing features. It is not transferred except as necessary to provide those features, comply with applicable law, protect security, or as part of a permitted business transfer. It is never used for personalized advertising, and humans are not permitted to read it except in the limited circumstances allowed by that policy.</p>`,
+      ],
+      [
+        "edge-store",
+        "8. Supplemental disclosure for the Microsoft Edge Add-ons version",
+        `<p>This section applies only to the version distributed through Microsoft Edge Add-ons. Its data-handling practices are the same as those described in this policy. The extension accesses browser bookmarks, selected text used with its context-menu search command, and locally stored settings only to provide its disclosed, user-facing features. This information is not uploaded to a developer-operated server and is not used for advertising, analytics, sale, or purposes unrelated to the extension’s functionality.</p>`,
+      ],
+      [
+        "security",
+        "9. Security",
+        `<p>${PRODUCT_NAME} minimizes data handling by using the browser’s bookmark store and browser-managed local extension storage. External resources configured by the developer use HTTPS. A custom URL you provide is subject to the security of that URL and its provider. No method of storage or transmission is completely secure, but we limit access and transmission to what the disclosed features require.</p>`,
+      ],
+      [
+        "children",
+        "10. Children’s privacy",
+        `<p>${PRODUCT_NAME} is a general-purpose browser tool and is not directed to children. We do not knowingly collect personal information from children.</p>`,
+      ],
+      [
+        "changes",
+        "11. Changes to this policy",
+        `<p>We may update this policy when the extension’s features or legal requirements change. The effective date at the top of this page will be updated when material changes are made.</p>`,
+      ],
+      [
+        "contact",
+        "12. Contact",
+        `<p>Questions or privacy requests can be submitted through <a href="${issuesUrl}">GitHub Issues</a>. Because ${PRODUCT_NAME} does not operate user accounts or a data server, we generally cannot access or recover data stored in your browser.</p>`,
+      ],
+    ],
+  },
+  es: {
+    lang: "es",
+    title: `Política de privacidad — ${PRODUCT_NAME}`,
+    description: `Cómo gestiona ${PRODUCT_NAME} los marcadores, los ajustes, las búsquedas de texto seleccionado y las solicitudes a terceros.`,
+    label: "POLÍTICA DE PRIVACIDAD",
+    heading: "Tu nueva pestaña te pertenece.",
+    summary: `${PRODUCT_NAME} no tiene cuentas de usuario, publicidad, análisis de uso ni servidores de datos gestionados por el desarrollador. Trabaja directamente con los marcadores del navegador y guarda tus preferencias en el almacenamiento local de la extensión. Algunas funciones hacen solicitudes a los servicios que eliges o a proveedores de imágenes, como se explica a continuación.`,
+    effective: "En vigor desde el 18 de diciembre de 2026",
+    home: `Volver a ${PRODUCT_NAME}`,
+    contents: "En esta página",
+    sections: [
+      [
+        "scope",
+        "1. Alcance",
+        `<p>Esta política describe cómo trata la información la extensión ${PRODUCT_NAME}. Se aplica a todas las versiones para navegadores distribuidas a través de una tienda oficial de extensiones u otro canal oficial del desarrollador. Si las funciones o los permisos varían entre versiones, se aplicarán las disposiciones correspondientes a los que estén disponibles en la versión utilizada.</p>`,
+      ],
+      [
+        "data",
+        "2. Información que trata la extensión",
+        `<p>${PRODUCT_NAME} solo trata la información necesaria para ofrecer sus funciones en la nueva pestaña.</p><ul><li><strong>Marcadores del navegador.</strong> Títulos de sitios web, URL, nombres de carpetas, información de las carpetas raíz y orden de los elementos del árbol de marcadores.</li><li><strong>Accesos rápidos.</strong> Cuando abres un marcador desde la nueva pestaña, ${PRODUCT_NAME} registra localmente su identificador, su puntuación de uso y la hora de la última apertura. Solo usa estos datos para mostrar los marcadores más usados o recientes. No lee tu historial de navegación.</li><li><strong>Texto seleccionado.</strong> Cuando eliges expresamente la opción de búsqueda de ${PRODUCT_NAME} en el menú contextual de una página, el navegador proporciona el texto seleccionado para que la extensión inicie una búsqueda con el buscador que elijas.</li><li><strong>Preferencias.</strong> Idioma, buscadores seleccionados, personalizados u ocultos, URL del fondo de pantalla, tamaño de los iconos, capa sobre el fondo y otros ajustes de visualización similares.</li></ul><p>La extensión no solicita tu nombre, dirección de correo electrónico, datos de pago, contraseñas, ubicación precisa, comunicaciones personales ni información de salud.</p>`,
+      ],
+      [
+        "local-storage",
+        "3. Almacenamiento local y conservación",
+        `<p>Tus marcadores permanecen en el almacén de marcadores del navegador. ${PRODUCT_NAME} no guarda una copia del árbol de marcadores en el almacenamiento de la extensión. Al crear, editar, mover o eliminar un marcador en ${PRODUCT_NAME}, el cambio se realiza directamente en el navegador.</p><p>Los registros de uso de marcadores permanecen en tu dispositivo y nunca se suben a un servidor. Ocultar la barra de accesos rápidos no detiene el registro ni borra los datos existentes. Al eliminar un marcador, ${PRODUCT_NAME} elimina su registro de uso.</p><p>Las preferencias se guardan localmente en la extensión. No se suben a un servidor del desarrollador ni se sincronizan mediante una cuenta de ${PRODUCT_NAME}. El navegador puede sincronizar los marcadores según su propia cuenta y configuración de sincronización. El proveedor del navegador controla este proceso. Al desinstalar ${PRODUCT_NAME}, normalmente se eliminan las preferencias de la extensión y se conservan tus marcadores.</p>`,
+      ],
+      [
+        "permissions",
+        "4. Permisos del navegador",
+        `<ul><li><strong>bookmarks</strong> permite leer y mostrar el árbol de marcadores cada vez que usas la nueva pestaña, detectar cambios y crear, editar, mover, reordenar y eliminar marcadores y carpetas directamente.</li><li><strong>contextMenus</strong> añade una opción al menú contextual para buscar el texto seleccionado con el buscador que elijas. El predeterminado aparece primero.</li><li><strong>search</strong> permite buscar con el buscador predeterminado del navegador a través de la API Search de Chrome.</li><li><strong>storage</strong> guarda localmente los registros de uso de marcadores, los ajustes de los buscadores, el idioma, el fondo de pantalla, el tamaño de los iconos y otras preferencias.</li></ul>`,
+      ],
+      [
+        "external-services",
+        "5. Solicitudes a servicios externos",
+        `<p>${PRODUCT_NAME} no envía datos a servidores del desarrollador. Las siguientes funciones pueden contactar con terceros.</p><ul><li><strong>Búsquedas.</strong> La nueva pestaña usa de forma predeterminada el buscador del navegador mediante la API Search de Chrome. Si eliges otro buscador, la consulta se envía directamente a ese proveedor. El menú contextual del texto seleccionado también ofrece estos buscadores y muestra primero el predeterminado del navegador. La demo web usa Google de forma predeterminada y permite cambiar de buscador. Se aplica la política de privacidad del proveedor correspondiente.</li><li><strong>Apertura de marcadores.</strong> Al abrir un marcador, el navegador se conecta al sitio de destino de la forma habitual.</li><li><strong>Fondos de pantalla.</strong> El fondo predeterminado se carga desde Unsplash. Si indicas una URL personalizada, el navegador solicita la imagen a ese proveedor, que puede recibir datos habituales de la solicitud como tu dirección IP y detalles del navegador.</li><li><strong>Iconos de sitios web.</strong> En las versiones configuradas para mostrar logotipos remotos, la extensión puede enviar a logo.dev el dominio de la URL de un marcador para solicitar un icono. La solicitud no incluye la ruta completa de la página, el título del marcador ni tus demás marcadores.</li></ul><p>${PRODUCT_NAME} no controla estos servicios. La información que reciben se rige por sus propias políticas de privacidad.</p>`,
+      ],
+      [
+        "sharing",
+        "6. Cesión, venta y publicidad",
+        `<p>No vendemos datos de usuarios. No los usamos ni transferimos para publicidad personalizada, retargeting, evaluación de solvencia, concesión de préstamos ni fines ajenos a la extensión. El desarrollador de ${PRODUCT_NAME} no recibe tus marcadores ni tus ajustes locales y tampoco tiene acceso a ellos.</p><p>La extensión solo inicia transmisiones para ofrecer las funciones descritas, como realizar una búsqueda, abrir un marcador, mostrar el fondo predeterminado o cargar una imagen desde una URL que proporciones.</p>`,
+      ],
+      [
+        "limited-use",
+        "7. Información adicional para la versión de Chrome Web Store",
+        `<p>Esta sección solo se aplica a la versión distribuida a través de Chrome Web Store. El uso y la transferencia por parte de ${PRODUCT_NAME} de la información recibida de las API de Google cumplen la <a href="https://developer.chrome.com/docs/webstore/program-policies/user-data-faq" rel="noreferrer">Política de Datos de Usuario de Chrome Web Store</a>, incluidos los requisitos de uso limitado.</p><p>La información obtenida mediante los permisos de la extensión se utiliza únicamente para cumplir o mejorar su finalidad única y las funciones que ofrece a los usuarios. Solo se transfiere cuando es necesario para ofrecer esas funciones, cumplir la legislación aplicable, proteger la seguridad o realizar una transferencia empresarial permitida. Nunca se usa para publicidad personalizada. Ninguna persona puede leerla salvo en las circunstancias limitadas que permite esa política.</p>`,
+      ],
+      [
+        "edge-store",
+        "8. Información adicional para la versión de Microsoft Edge Add-ons",
+        `<p>Esta sección solo se aplica a la versión distribuida a través de Microsoft Edge Add-ons. Sus prácticas de tratamiento de datos coinciden con las descritas en esta política. La extensión solo accede a los marcadores del navegador, al texto seleccionado para la búsqueda mediante el menú contextual y a los ajustes locales para ofrecer las funciones descritas. Esta información no se sube a servidores del desarrollador ni se utiliza para publicidad, análisis, venta o fines ajenos a las funciones de la extensión.</p>`,
+      ],
+      [
+        "security",
+        "9. Seguridad",
+        `<p>${PRODUCT_NAME} reduce al mínimo el tratamiento de datos al utilizar el almacén de marcadores y el almacenamiento local de extensiones que gestiona el navegador. Los recursos externos configurados por el desarrollador usan HTTPS. La seguridad de una URL personalizada depende de la propia URL y de su proveedor. Ningún método de almacenamiento o transmisión es completamente seguro. Limitamos el acceso y la transmisión a lo necesario para las funciones descritas.</p>`,
+      ],
+      [
+        "children",
+        "10. Privacidad de los menores",
+        `<p>${PRODUCT_NAME} es una herramienta de uso general para navegadores y no está dirigida a menores. No recopilamos deliberadamente información personal de menores.</p>`,
+      ],
+      [
+        "changes",
+        "11. Cambios en esta política",
+        `<p>Podemos actualizar esta política cuando cambien las funciones de la extensión o los requisitos legales. Si hay cambios sustanciales, actualizaremos la fecha de entrada en vigor al principio de esta página.</p>`,
+      ],
+      [
+        "contact",
+        "12. Contacto",
+        `<p>Puedes enviar preguntas o solicitudes relacionadas con la privacidad a través de <a href="${issuesUrl}">GitHub Issues</a>. Como ${PRODUCT_NAME} no gestiona cuentas de usuario ni servidores de datos, por lo general no podemos acceder a los datos almacenados en tu navegador ni recuperarlos.</p>`,
+      ],
+    ],
+  },
+  zh: {
+    lang: "zh-CN",
+    title: `隐私政策 — ${PRODUCT_NAME}`,
+    description: `${PRODUCT_NAME} 如何处理浏览器书签、设置、划词搜索及第三方请求。`,
+    label: "隐私政策",
+    heading: "你的新标签页，应该只属于你。",
+    summary: `${PRODUCT_NAME} 没有账号系统、广告、数据分析或开发者运营的数据服务器。扩展直接使用浏览器书签树，偏好设置保存在扩展本地存储中。部分功能会向你选择的服务或图片提供商发起请求，具体说明如下。`,
+    effective: "生效日期：2026 年 12 月 18 日",
+    home: "返回 NewTab",
+    contents: "本页目录",
+    sections: [
+      [
+        "scope",
+        "1. 适用范围",
+        `<p>本政策说明 ${PRODUCT_NAME} 浏览器扩展如何处理信息，适用于通过官方浏览器扩展商店或开发者提供的其他官方渠道分发的所有浏览器版本。如果不同浏览器版本的功能或权限存在差异，则以对应版本实际提供的功能和请求的权限相关说明为准。</p>`,
+      ],
+      [
+        "data",
+        "2. 扩展处理的信息",
+        `<p>${PRODUCT_NAME} 仅处理实现新标签页功能所需的信息：</p><ul><li><strong>浏览器书签：</strong>浏览器书签树中的网站标题、网址、文件夹名称、书签根目录信息及排序数据。</li><li><strong>快捷书签：</strong>当你从新标签页打开书签时，${PRODUCT_NAME} 会在本地记录该书签的 ID、使用评分和最近打开时间。这些记录仅用于显示最常使用或最近使用的书签。扩展不会读取你的浏览历史记录。</li><li><strong>选中的文字：</strong>仅当你主动在网页右键菜单中选择 ${PRODUCT_NAME} 搜索命令时，浏览器才会把选中的文字提供给扩展，以便使用你主动选择的搜索引擎打开搜索。</li><li><strong>偏好设置：</strong>语言、选中及自定义的搜索引擎、隐藏的搜索引擎、壁纸网址、图标大小、壁纸遮罩和类似显示设置。</li></ul><p>扩展不会要求你的姓名、电子邮箱、付款信息、密码、精确位置、私人通信或健康信息。</p>`,
+      ],
+      [
+        "local-storage",
+        "3. 本地存储与保留期限",
+        `<p>你的书签保存在浏览器的书签存储中。${PRODUCT_NAME} 不会在扩展存储中额外复制整棵书签树。你在 ${PRODUCT_NAME} 中新建、编辑、移动或删除书签时，修改会直接写入浏览器书签。</p><p>书签使用记录仅保存在本机，不会上传。关闭快捷书签后，扩展仍会记录书签的使用情况，并保留已有记录。删除书签时，${PRODUCT_NAME} 会清除该书签的使用记录。</p><p>偏好设置保存在扩展本地存储中，不会上传到 ${PRODUCT_NAME} 开发者运营的服务器，也不会通过 ${PRODUCT_NAME} 账号同步。浏览器可能根据你在浏览器账号中的同步设置同步书签；该行为由浏览器提供商控制，与 ${PRODUCT_NAME} 无关。卸载 ${PRODUCT_NAME} 通常会删除扩展偏好设置，但不会删除你的浏览器书签。</p>`,
+      ],
+      [
+        "permissions",
+        "4. 浏览器权限",
+        `<ul><li><strong>bookmarks：</strong>在使用新标签页时读取并展示浏览器书签树、监听书签变化，并允许你直接新建、编辑、移动、排序和删除书签及文件夹。</li><li><strong>contextMenus：</strong>在右键菜单中添加命令，用你选择的搜索引擎搜索选中文字，浏览器默认排在首位。</li><li><strong>search：</strong>通过 Chrome Search API 使用浏览器默认搜索引擎执行搜索。</li><li><strong>storage：</strong>在本地保存书签使用记录、搜索引擎设置、语言、壁纸设置、图标大小及其他偏好。</li></ul>`,
+      ],
+      [
+        "external-services",
+        "5. 向外部服务发起的请求",
+        `<p>${PRODUCT_NAME} 不会把数据发送到开发者运营的后端。以下面向用户的功能可能连接第三方：</p><ul><li><strong>搜索：</strong>当你从新标签页或划词搜索右键菜单提交搜索时，新标签页默认通过 Chrome Search API 使用浏览器默认搜索引擎；如果你主动选择其他引擎，搜索词会直接发送给相应提供商。划词搜索右键菜单也提供这些引擎，并将浏览器默认排在首位。网页版演示默认使用 Google，也支持切换搜索引擎。相应提供商的隐私政策适用。</li><li><strong>打开书签：</strong>打开书签时，浏览器会像正常访问网站一样连接目标网站。</li><li><strong>壁纸：</strong>默认壁纸从 Unsplash 加载。如果你设置自定义壁纸网址，浏览器会向相应提供商请求图片。提供商可能收到 IP 地址、浏览器信息等标准请求信息。</li><li><strong>网站图标：</strong>在启用远程网站标志的构建版本中，扩展可能把书签网址的域名部分发送给 logo.dev 以请求图标。该请求不会包含完整页面路径、书签标题或其他书签。</li></ul><p>${PRODUCT_NAME} 无法控制这些第三方服务；它们收到的信息受各自隐私政策约束。</p>`,
+      ],
+      [
+        "sharing",
+        "6. 分享、出售与广告",
+        `<p>我们不会出售用户数据，不会将用户数据用于或传输给第三方以提供个性化广告、再营销、信用评估、贷款或其他无关用途。${PRODUCT_NAME} 开发者不会收到，也无法访问你的浏览器书签或保存在本地的设置。</p><p>扩展发起的任何传输仅限于提供已披露的功能，例如执行搜索、打开书签、显示默认壁纸，或从你提供的网址加载图片。</p>`,
+      ],
+      [
+        "limited-use",
+        "7. Chrome 应用商店版本补充声明",
+        `<p>本节仅适用于通过 Chrome 应用商店分发的版本。${PRODUCT_NAME} 对从 Google API 获得的信息的使用和传输遵守 <a href="https://developer.chrome.com/docs/webstore/program-policies/user-data-faq" rel="noreferrer">Chrome 应用商店用户数据政策</a>，包括“有限使用”要求。</p><p>通过扩展权限访问的信息仅用于提供或改进扩展的单一用途及面向用户的功能。除非为提供这些功能、遵守适用法律、保护安全或完成政策允许的业务转移而有必要，否则不会传输这些信息；绝不会用于个性化广告。除该政策允许的有限情形外，也不允许人工读取这些信息。</p>`,
+      ],
+      [
+        "edge-store",
+        "8. Microsoft Edge 加载项版本补充说明",
+        `<p>本节仅适用于通过 Microsoft Edge 加载项商店分发的版本。该版本的数据处理方式与本政策所述一致。扩展仅为提供已披露的面向用户的功能而访问浏览器书签、用于右键搜索命令的选中文字和本地设置；这些信息不会上传至开发者运营的服务器，也不会用于广告、数据分析、出售或与扩展功能无关的用途。</p>`,
+      ],
+      [
+        "security",
+        "9. 安全",
+        `<p>${PRODUCT_NAME} 通过使用浏览器的书签存储和浏览器管理的扩展本地存储来减少数据处理。开发者配置的外部资源使用 HTTPS；你自行提供的网址则取决于该网址及其提供商的安全性。任何存储或传输方式都无法保证绝对安全，但我们将访问和传输限制在已披露功能所需范围内。</p>`,
+      ],
+      [
+        "children",
+        "10. 儿童隐私",
+        `<p>${PRODUCT_NAME} 是一款通用浏览器工具，并非专门面向儿童。我们不会有意收集儿童的个人信息。</p>`,
+      ],
+      [
+        "changes",
+        "11. 政策变更",
+        `<p>当扩展功能或法律要求发生变化时，我们可能更新本政策。如有重大变更，页面顶部的生效日期也会随之更新。</p>`,
+      ],
+      [
+        "contact",
+        "12. 联系方式",
+        `<p>如有隐私问题或请求，可通过 <a href="${issuesUrl}">GitHub Issues</a> 联系。由于 ${PRODUCT_NAME} 不运营用户账号或数据服务器，我们通常无法访问或恢复保存在你浏览器中的数据。</p>`,
+      ],
+    ],
+  },
+}[locale];
+const imageAlt = copy.title;
 const structuredData = createPageStructuredData({
   path: pagePath,
   title: copy.title,
@@ -200,14 +268,10 @@ const structuredData = createPageStructuredData({
       aria-label={copy.home}
     >
       <img class="size-7" src={logo.src} alt="" aria-hidden="true" />
-      <span>{PRODUCT_NAME}</span>
+      <span class="max-[400px]:hidden">{PRODUCT_NAME}</span>
     </a>
     <div class="flex items-center gap-5 text-[13px] font-medium text-[#66625d]">
-      <a
-        class="transition-colors hover:text-brand"
-        href={languageUrl}
-        hreflang={isEnglish ? "zh-CN" : "en"}>{languageLabel}</a
-      >
+      <LanguageLinks links={languageLinks} />
       <a
         class="rounded-full bg-ink px-4 py-2.5 text-white transition hover:-translate-y-0.5"
         href={homeUrl}>← {copy.home}</a
@@ -289,7 +353,7 @@ const structuredData = createPageStructuredData({
     <div class="flex gap-6 text-muted">
       <a class="hover:text-brand" href={homeUrl}>{copy.home}</a>
       <a class="hover:text-brand" href={sourceUrl}>GitHub</a>
-      <a class="hover:text-brand" href={languageUrl}>{languageLabel}</a>
+      <LanguageLinks links={languageLinks} />
     </div>
   </footer>
 </BaseLayout>

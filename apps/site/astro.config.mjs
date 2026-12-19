@@ -37,6 +37,7 @@ export default defineConfig({
         defaultLocale: "en",
         locales: {
           en: "en",
+          es: "es",
           zh: "zh-CN",
         },
       },

@@ -29,8 +29,14 @@ describe("web default bookmark localization", () => {
     await i18n.changeLanguage("en");
     const tree = createWebDefaultBookmarkTree();
 
+    await i18n.changeLanguage("es");
+    const spanishTree = localizeWebDefaultBookmarkTree(tree);
+    expect(findNode(spanishTree, "web-root-other")?.title).toBe(
+      "Otros marcadores",
+    );
+
     await i18n.changeLanguage("zh-CN");
-    const localizedTree = localizeWebDefaultBookmarkTree(tree);
+    const localizedTree = localizeWebDefaultBookmarkTree(spanishTree);
 
     expect(findNode(localizedTree, "web-root-other")?.title).toBe("其他书签");
     expect(findNode(localizedTree, "folder-daily")?.title).toBe("日常");

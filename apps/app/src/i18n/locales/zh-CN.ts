@@ -60,6 +60,7 @@ export const zhCN = {
     currentVersion: "当前版本",
     language: "语言",
     english: "English",
+    spanish: "Español",
     chinese: "简体中文",
     iconSize: "图标大小",
     small: "小",

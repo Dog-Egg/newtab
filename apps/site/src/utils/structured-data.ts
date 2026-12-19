@@ -50,7 +50,7 @@ export function createPageStructuredData({
       "@id": websiteId,
       url: rootUrl,
       name: projectConfig.product.name,
-      inLanguage: ["en", "zh-CN"],
+      inLanguage: ["en", "es", "zh-CN"],
     },
     {
       "@type": "ImageObject",

@@ -24,18 +24,20 @@ const click = (engineId: string, selectionText = "  中文 & test  ") =>
     editable: false,
   });
 describe("selected text search", () => {
-  it.each(["en", "zh-CN"] as const)(
+  it.each([
+    ["en", 'Search "%s"', "Browser default search engine"],
+    ["es", "Buscar «%s»", "Buscador predeterminado del navegador"],
+    ["zh-CN", "搜索“%s”", "浏览器默认搜索引擎"],
+  ] as const)(
     "lists browser default before the restored engines (%s)",
-    async (locale) => {
+    async (locale, search, title) => {
       await createSelectedTextSearchMenu({}, locale);
       expect(createMenu).toHaveBeenCalledTimes(4);
+      expect(createMenu.mock.calls[0][0].title).toBe(search);
       expect(createMenu.mock.calls[1][0]).toMatchObject({
         id: "search-selected-text:engine:_default_",
         parentId: "search-selected-text",
-        title:
-          locale === "zh-CN"
-            ? "浏览器默认搜索引擎"
-            : "Browser default search engine",
+        title,
       });
     },
   );

@@ -6,6 +6,7 @@ import {
   type DefaultBookmarkTitleKey,
 } from "./data";
 import { en } from "./en";
+import { es } from "./es";
 import { zhCN } from "./zh-CN";
 
 const namespace = "webDefaultBookmarks";
@@ -17,8 +18,10 @@ const titleKeysByNodeId = new Map<string, DefaultBookmarkTitleKey>([
   ...defaultBookmarks.flatMap((root) => collectFolderTitleKeys(root.children)),
 ] as [string, DefaultBookmarkTitleKey][]);
 
-i18n.addResourceBundle("en", namespace, en);
-i18n.addResourceBundle("zh-CN", namespace, zhCN);
+const bundles = { en, es, "zh-CN": zhCN };
+for (const [locale, titles] of Object.entries(bundles)) {
+  i18n.addResourceBundle(locale, namespace, titles);
+}
 
 function collectFolderTitleKeys(
   nodes: DefaultBookmarkNode[],
@@ -67,7 +70,7 @@ export function localizeWebDefaultBookmarkTree(
     const titleKey = titleKeysByNodeId.get(node.id);
     const usesDefaultTitle =
       titleKey !== undefined &&
-      (node.title === en[titleKey] || node.title === zhCN[titleKey]);
+      Object.values(bundles).some((titles) => node.title === titles[titleKey]);
     const localizedNode = usesDefaultTitle
       ? { ...node, title: t(titleKey) }
       : node;

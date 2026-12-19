@@ -35,6 +35,7 @@ export function GeneralSettings() {
           }
         >
           <option value="en">{t("settings.english")}</option>
+          <option value="es">{t("settings.spanish")}</option>
           <option value="zh-CN">{t("settings.chinese")}</option>
         </Select>
       </section>

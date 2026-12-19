@@ -1,3 +1,4 @@
+import { APP_LOCALES } from "../../i18n/locale";
 import * as z from "zod/mini";
 
 import {
@@ -11,7 +12,7 @@ export const settingsSchema = z.pipe(
     value && typeof value === "object" && !Array.isArray(value) ? value : {},
   ),
   z.object({
-    locale: z.catch(z.optional(z.enum(["en", "zh-CN"])), undefined),
+    locale: z.catch(z.optional(z.enum(APP_LOCALES)), undefined),
     nodeScale: z.catch(
       z
         .number()

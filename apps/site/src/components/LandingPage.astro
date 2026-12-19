@@ -1,8 +1,10 @@
 ---
+import LanguageLinks from "./LanguageLinks.astro";
+import { localizedRoutes, type Locale } from "../i18n/routes";
 import IframeWindow from "./browser-window/IframeWindow.astro";
 import SearchShowcase from "./SearchShowcase.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { translations, type Locale } from "../i18n/translations";
+import { translations } from "../i18n/translations";
 import { createPageStructuredData } from "../utils/structured-data";
 import projectConfig from "../../../../project.config.json";
 import logo from "../../../../assets/logo.svg";
@@ -16,17 +18,9 @@ interface Props {
 const { locale } = Astro.props;
 const PRODUCT_NAME = projectConfig.product.name;
 const t = translations[locale];
-const isEnglish = locale === "en";
-const languageUrl = isEnglish ? "/zh/" : "/";
-const languageLabel = isEnglish ? "中文" : "English";
-const privacyUrl = isEnglish ? "/privacy/" : "/zh/privacy/";
-const appUrl = `/app/index.html?lang=${isEnglish ? "en" : "zh-CN"}`;
-const pagePath = isEnglish ? "/" : "/zh/";
-const alternates = [
-  { lang: "en", path: "/" },
-  { lang: "zh-CN", path: "/zh/" },
-  { lang: "x-default", path: "/" },
-];
+const { pagePath, languageLinks, alternates } = localizedRoutes(locale);
+const privacyUrl = pagePath + "privacy/";
+const appUrl = `/app/index.html?lang=${t.lang}`;
 
 const { source: sourceUrl, stores } = projectConfig.links;
 const structuredData = createPageStructuredData({
@@ -63,7 +57,7 @@ const buttonBase =
       aria-label={t.homeLabel}
     >
       <img class="size-7" src={logo.src} alt="" aria-hidden="true" />
-      <span>{PRODUCT_NAME}</span>
+      <span class="max-[400px]:hidden">{PRODUCT_NAME}</span>
     </a>
     <nav
       class="flex gap-10 text-[13px] text-[#66625d] max-md:hidden"
@@ -77,11 +71,7 @@ const buttonBase =
       >
     </nav>
     <div class="flex items-center gap-4 justify-self-end max-sm:gap-2.5">
-      <a
-        class="text-[13px] font-medium text-[#66625d] transition-colors hover:text-brand"
-        href={languageUrl}
-        hreflang={isEnglish ? "zh-CN" : "en"}>{languageLabel}</a
-      >
+      <LanguageLinks links={languageLinks} />
       <a
         class="inline-flex gap-2 rounded-full bg-brand px-5 py-3 text-[13px] font-semibold text-white transition hover:-translate-y-0.5 max-sm:px-3.5"
         href="#download"
@@ -418,14 +408,16 @@ const buttonBase =
       ></a
     >
     <p class="text-muted max-md:hidden">{t.footerTagline}</p>
-    <div class="flex gap-6 justify-self-end max-sm:w-full max-sm:justify-start">
+    <div
+      class="flex flex-wrap gap-6 justify-self-end max-sm:w-full max-sm:justify-start"
+    >
       <a class="hover:text-brand" href={sourceUrl}>GitHub</a><a
         class="hover:text-brand"
         href="#features">{t.nav.features}</a
       ><a class="hover:text-brand" href="#demo">{t.nav.demo}</a><a
         class="hover:text-brand"
         href={privacyUrl}>{t.nav.privacy}</a
-      ><a class="hover:text-brand" href={languageUrl}>{languageLabel}</a>
+      ><LanguageLinks links={languageLinks} />
     </div>
     <small class="col-span-full w-full border-t border-line pt-5 text-[#aaa59e]"
       >© 2026 {PRODUCT_NAME} · {t.footerNote}</small

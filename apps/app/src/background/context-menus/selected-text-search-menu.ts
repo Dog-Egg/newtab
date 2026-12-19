@@ -12,6 +12,18 @@ import type { AppLocale } from "../../i18n/locale";
 import { chromeStorage } from "../../platform/chrome-storage";
 import { createContextMenuItem } from "./chrome";
 
+const menuLabels = {
+  en: {
+    search: 'Search "%s"',
+    browserDefault: "Browser default search engine",
+  },
+  es: {
+    search: "Buscar «%s»",
+    browserDefault: "Buscador predeterminado del navegador",
+  },
+  "zh-CN": { search: "搜索“%s”", browserDefault: "浏览器默认搜索引擎" },
+} satisfies Record<AppLocale, { search: string; browserDefault: string }>;
+
 const SEARCH_MENU_ID = "search-selected-text";
 const SEARCH_ENGINE_MENU_ID_PREFIX = `${SEARCH_MENU_ID}:engine:`;
 
@@ -23,7 +35,7 @@ export async function createSelectedTextSearchMenu(
 
   await createContextMenuItem({
     id: SEARCH_MENU_ID,
-    title: locale === "zh-CN" ? "搜索“%s”" : 'Search "%s"',
+    title: menuLabels[locale].search,
     contexts: ["selection"],
   });
 
@@ -33,9 +45,7 @@ export async function createSelectedTextSearchMenu(
       parentId: SEARCH_MENU_ID,
       title:
         engine.id === BROWSER_DEFAULT_ENGINE_ID
-          ? locale === "zh-CN"
-            ? "浏览器默认搜索引擎"
-            : "Browser default search engine"
+          ? menuLabels[locale].browserDefault
           : engine.name,
       contexts: ["selection"],
     });

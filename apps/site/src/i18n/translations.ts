@@ -2,8 +2,6 @@ import projectConfig from "../../../../project.config.json";
 
 const PRODUCT_NAME = projectConfig.product.name;
 
-export type Locale = "en" | "zh";
-
 export const translations = {
   en: {
     lang: "en",
@@ -98,6 +96,105 @@ export const translations = {
     },
     footerTagline: "An open-source extension for your new tab.",
     footerNote: "Open-source project.",
+  },
+  es: {
+    lang: "es",
+    title: `${PRODUCT_NAME} — Todo a mano en cada pestaña`,
+    description: `${PRODUCT_NAME} es una extensión de código abierto para buscar en la web y acceder a tus marcadores al abrir una pestaña.`,
+    shareImageAlt: `Nueva pestaña del navegador con ${PRODUCT_NAME}`,
+    homeLabel: `Inicio de ${PRODUCT_NAME}`,
+    navLabel: "Navegación principal",
+    nav: {
+      features: "Funciones",
+      demo: "Demo",
+      openSource: "Código abierto",
+      download: "Instalar",
+      privacy: "Privacidad",
+    },
+    hero: {
+      badge: "GRATIS · SIN ANUNCIOS · CÓDIGO ABIERTO",
+      line1: "Nueva pestaña,",
+      line2: "todo a mano.",
+      description: `${PRODUCT_NAME} convierte tus marcadores en accesos directos. Explora carpetas, busca en la web y en tus marcadores y organízalos sin salir de la nueva pestaña.`,
+      try: "Probar ahora",
+      browserCta: {
+        chrome: "Añadir a Chrome",
+        edge: "Obtener en Edge Add-ons",
+        choose: "Elige tu navegador",
+        pending: "Aún no hay un enlace de instalación para este navegador.",
+      },
+      benefits: [
+        "Búsqueda web",
+        "Carpetas de marcadores",
+        "Arrastrar y soltar",
+      ],
+    },
+    demo: {
+      label: "DEMO",
+      iframeTitle: `Demo interactiva de ${PRODUCT_NAME}`,
+      tabTitle: "Nueva pestaña",
+    },
+    features: {
+      label: "ACCESOS DIRECTOS",
+      title1: "Abre tus",
+      title2: "sitios guardados.",
+      description: `${PRODUCT_NAME} muestra tus marcadores como accesos directos. Abre carpetas, añade o edita marcadores y arrástralos para cambiar su orden.`,
+      link: "Instalar la extensión",
+      search: {
+        label: "BÚSQUEDA",
+        title: "Busca en la web y en tus marcadores.",
+        description:
+          "Escribe en el cuadro de búsqueda para encontrar un marcador o buscar en la web con el buscador predeterminado del navegador. Puedes elegir otro buscador en cualquier momento. La demo web usa Google de forma predeterminada y también permite cambiar de buscador.",
+        points: [
+          "Busca a la vez en la web y en tus marcadores",
+          "Usa el buscador predeterminado o elige otro",
+          "Recibe sugerencias mientras escribes",
+        ],
+        imageAlt:
+          "Sugerencias de búsqueda en la web y en los marcadores del navegador",
+        preview: {
+          query: "b",
+          engineHost: "bing.com",
+          searchAction: "Buscar con Bing",
+          groupLabel: "Marcadores",
+          bookmarks: [
+            { name: "Biblioteca", host: "biblioteca.local", tone: "orange" },
+            { name: "Blog", host: "blog.local", tone: "teal" },
+            { name: "Behance", host: "behance.net", tone: "purple" },
+          ],
+        },
+      },
+      items: [
+        [
+          "Accesos directos",
+          "Usa los marcadores del navegador como accesos directos en cada nueva pestaña.",
+        ],
+        [
+          "Carpetas de marcadores",
+          "Explora carpetas y arrastra los elementos para moverlos o reordenarlos.",
+        ],
+        [
+          "Búsqueda web y de marcadores",
+          "Busca en la web y en tus marcadores desde el mismo cuadro de búsqueda.",
+        ],
+      ],
+    },
+    source: {
+      label: "CÓDIGO ABIERTO",
+      title1: "Código abierto,",
+      title2: "a tu medida.",
+      description: `${PRODUCT_NAME} es gratis y de código abierto. Puedes revisar el código, proponer cambios y adaptarlo a tus necesidades.`,
+      link: "Ver código fuente",
+    },
+    download: {
+      label: "INSTALAR LA EXTENSIÓN",
+      title1: "Abre tu próxima pestaña",
+      title2: `con ${PRODUCT_NAME}.`,
+      description: "Elige tu navegador e instala la extensión.",
+      storeLabel: "Disponible para",
+    },
+    footerTagline: "Una extensión de código abierto para tu nueva pestaña.",
+    footerNote: "Proyecto de código abierto.",
   },
   zh: {
     lang: "zh-CN",

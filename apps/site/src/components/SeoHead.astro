@@ -30,12 +30,12 @@ const toUrl = (pathname: string) =>
   Astro.site ? new URL(pathname, Astro.site).toString() : pathname;
 const canonicalUrl = toUrl(path);
 const imageUrl = toUrl("/og.png");
-const ogLocale = lang === "zh-CN" ? "zh_CN" : "en_US";
+const toOgLocale = (lang: string) =>
+  lang === "zh-CN" ? "zh_CN" : lang === "es" ? "es_ES" : "en_US";
+const ogLocale = toOgLocale(lang);
 const alternateLocales = alternates
   .filter(({ lang: alternateLang }) => alternateLang !== "x-default")
-  .map(({ lang: alternateLang }) =>
-    alternateLang === "zh-CN" ? "zh_CN" : "en_US",
-  )
+  .map(({ lang: alternateLang }) => toOgLocale(alternateLang))
   .filter((alternateLocale) => alternateLocale !== ogLocale);
 ---
 

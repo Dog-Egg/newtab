@@ -62,6 +62,7 @@ export const en = {
     currentVersion: "Current version",
     language: "Language",
     english: "English",
+    spanish: "Español",
     chinese: "简体中文",
     iconSize: "Icon size",
     small: "Small",
