@@ -1,0 +1,9 @@
+---
+import ScreenshotPage from "../../../ScreenshotPage.astro";
+import { getScreenshotPaths } from "../../../route-utils.mjs";
+import { locales } from "../../../locales";
+
+export const getStaticPaths = () => getScreenshotPaths(locales);
+---
+
+<ScreenshotPage locale={Astro.params.locale!} {...Astro.props} />

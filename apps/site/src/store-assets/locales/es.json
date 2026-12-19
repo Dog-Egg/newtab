@@ -1,0 +1,25 @@
+{
+  "marqueeDescription": "Imagen promocional grande de {product}",
+  "smallDescription": "Imagen promocional pequeña de {product}",
+  "canvasLabel": "Captura de pantalla de {product}",
+  "label": "Código abierto · Nueva pestaña",
+  "headline": {
+    "first": "Busca en la web,",
+    "second": "abre tus sitios."
+  },
+  "supporting": "Usa tus marcadores como accesos directos y búscalos desde una nueva pestaña.",
+  "features": ["Búsqueda web", "Carpetas", "Arrastrar y soltar"],
+  "previewTitle": "Vista previa de {product}",
+  "tabTitle": "Nueva pestaña",
+  "searchPlaceholder": "Busca en la web o en tus marcadores",
+  "scenes": {
+    "quick-access": {
+      "label": "Accesos directos",
+      "headline": "Abre tus sitios favoritos en una nueva pestaña"
+    },
+    "search-suggestions": {
+      "label": "Búsqueda",
+      "headline": "Busca en la web y en tus marcadores"
+    }
+  }
+}

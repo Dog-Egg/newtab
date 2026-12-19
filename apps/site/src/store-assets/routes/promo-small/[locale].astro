@@ -1,0 +1,9 @@
+---
+import PromoSmall from "../../PromoSmall.astro";
+import { getPromoPaths } from "../../route-utils.mjs";
+import { locales } from "../../locales";
+
+export const getStaticPaths = () => getPromoPaths(locales);
+---
+
+<PromoSmall locale={Astro.params.locale!} />

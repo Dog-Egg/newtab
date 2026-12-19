@@ -1,40 +1,23 @@
 ---
+import { getCopy } from "./locales";
 import StoreAssetLayout from "./StoreAssetLayout.astro";
 import projectConfig from "../../../../project.config.json";
 import logo from "../../../../assets/logo.svg";
 
 const PRODUCT_NAME = projectConfig.product.name;
-const copy = {
-  "zh-CN": {
-    description: `${PRODUCT_NAME} 小型宣传图块`,
-    headline: {
-      first: "搜索网页，",
-      second: "打开常用网站。",
-    },
-    searchPlaceholder: "搜索网页或浏览器书签",
-  },
-  en: {
-    description: `${PRODUCT_NAME} small promotional tile`,
-    headline: {
-      first: "Search the web,",
-      second: "open saved sites.",
-    },
-    searchPlaceholder: "Search the web or your bookmarks",
-  },
-} as const;
 
 interface Props {
-  locale: "zh-CN" | "en";
+  locale: string;
 }
 
 const { locale } = Astro.props;
-const content = copy[locale];
+const content = getCopy(locale);
 ---
 
 <StoreAssetLayout locale={locale} viewport="440x280">
   <section
     data-store-asset-canvas
-    aria-label={content.description}
+    aria-label={content.smallDescription}
     class="relative isolate h-[280px] w-[440px] shrink-0 overflow-hidden bg-paper bg-[linear-gradient(rgba(30,30,30,.065)_1px,transparent_1px),linear-gradient(90deg,rgba(30,30,30,.065)_1px,transparent_1px)] bg-[size:32px_32px]"
   >
     <div

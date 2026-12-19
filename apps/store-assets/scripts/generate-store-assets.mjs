@@ -6,7 +6,7 @@ import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import {
-  getStoreAssetRoutes,
+  getStoreAssets,
   STORE_ASSET_ROUTE_PREFIX,
 } from "../../site/src/store-assets/route-utils.mjs";
 
@@ -80,13 +80,13 @@ function parseArguments(args) {
   return normalizedRoute;
 }
 
-const allStoreAssets = getStoreAssetRoutes().map(({ pattern }) => {
-  const outputFile = getOutputFile(pattern);
+const allStoreAssets = getStoreAssets().map(({ route, locale }) => {
+  const outputFile = getOutputFile(route);
 
   return {
-    route: pattern,
+    route,
     outputFile,
-    locale: pattern.includes("/zh-CN/") ? "zh-CN" : "en",
+    locale,
     outputPath: resolve(outputDirectory, outputFile),
   };
 });
@@ -154,6 +154,7 @@ function startSitePreview(port) {
       "--config",
       "astro.store-assets.config.mjs",
       "preview",
+      "--ignore-lock",
       "--host",
       "127.0.0.1",
       "--port",
@@ -405,6 +406,9 @@ async function main() {
   const onlyRoute = parseArguments(process.argv.slice(2));
   const storeAssets = selectStoreAssets(onlyRoute);
 
+  log("构建官网与应用预览");
+  await run(packageManager, ["--filter", "@project/site", "build:assets"]);
+
   if (!onlyRoute) {
     await rm(outputDirectory, { recursive: true, force: true });
     log("已清空 output 目录");
@@ -421,9 +425,6 @@ async function main() {
 
   let browser;
   try {
-    log("构建官网与应用预览");
-    await run(packageManager, ["--filter", "@project/site", "build:assets"]);
-
     const sitePort = await findAvailablePort();
     const siteUrl = `http://127.0.0.1:${sitePort}`;
     const sitePreview = startSitePreview(sitePort);

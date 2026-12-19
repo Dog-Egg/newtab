@@ -1,0 +1,25 @@
+{
+  "marqueeDescription": "{product} marquee promotional tile",
+  "smallDescription": "{product} small promotional tile",
+  "canvasLabel": "{product} store screenshot",
+  "label": "Open source · New tab",
+  "headline": {
+    "first": "Search the web,",
+    "second": "open saved sites."
+  },
+  "supporting": "Use browser bookmarks as site shortcuts. Search the web and your bookmarks.",
+  "features": ["Web search", "Bookmark folders", "Drag and drop"],
+  "previewTitle": "{product} product preview",
+  "tabTitle": "New Tab",
+  "searchPlaceholder": "Search the web or your bookmarks",
+  "scenes": {
+    "quick-access": {
+      "label": "Site shortcuts",
+      "headline": "Open saved sites from the new-tab page"
+    },
+    "search-suggestions": {
+      "label": "Web and bookmark search",
+      "headline": "Search the web and your bookmarks as you type"
+    }
+  }
+}

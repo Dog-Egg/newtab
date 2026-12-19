@@ -1,0 +1,9 @@
+---
+import PromoMarquee from "../../PromoMarquee.astro";
+import { getPromoPaths } from "../../route-utils.mjs";
+import { locales } from "../../locales";
+
+export const getStaticPaths = () => getPromoPaths(locales);
+---
+
+<PromoMarquee locale={Astro.params.locale!} />

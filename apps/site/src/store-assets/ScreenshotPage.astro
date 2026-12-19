@@ -1,52 +1,19 @@
 ---
 import IframeWindow from "../components/browser-window/IframeWindow.astro";
+import { getCopy } from "./locales";
 import StoreAssetLayout from "./StoreAssetLayout.astro";
 import projectConfig from "../../../../project.config.json";
 import logo from "../../../../assets/logo.svg";
 
 interface Props {
-  locale: "zh-CN" | "en";
-  scene: "quick-access" | "search-suggestions";
+  locale: string;
+  scene: string;
   searchQuery?: string;
 }
 
 const { locale, scene, searchQuery } = Astro.props;
 const PRODUCT_NAME = projectConfig.product.name;
-const copy = {
-  "zh-CN": {
-    description: `${PRODUCT_NAME} 商店截图渲染页`,
-    canvasLabel: `${PRODUCT_NAME} 商店截图`,
-    previewTitle: `${PRODUCT_NAME} 产品预览`,
-    tabTitle: "新标签页",
-    scenes: {
-      "quick-access": {
-        label: "网站快捷入口",
-        headline: "在新标签页中打开常用网站",
-      },
-      "search-suggestions": {
-        label: "网页与书签搜索",
-        headline: "输入内容，搜索网页和浏览器书签",
-      },
-    },
-  },
-  en: {
-    description: `${PRODUCT_NAME} store screenshot`,
-    canvasLabel: `${PRODUCT_NAME} store screenshot`,
-    previewTitle: `${PRODUCT_NAME} product preview`,
-    tabTitle: "New Tab",
-    scenes: {
-      "quick-access": {
-        label: "Site shortcuts",
-        headline: "Open saved sites from the new-tab page",
-      },
-      "search-suggestions": {
-        label: "Web and bookmark search",
-        headline: "Search the web and your bookmarks as you type",
-      },
-    },
-  },
-} as const;
-const content = copy[locale];
+const content = getCopy(locale);
 const sceneContent = content.scenes[scene];
 const appUrl = `/app/index.html?lang=${locale}`;
 ---

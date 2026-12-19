@@ -1,0 +1,25 @@
+{
+  "marqueeDescription": "{product} 顶部宣传图块",
+  "smallDescription": "{product} 小型宣传图块",
+  "canvasLabel": "{product} 商店截图",
+  "label": "开源 · 新标签页",
+  "headline": {
+    "first": "搜索网页，",
+    "second": "打开常用网站。"
+  },
+  "supporting": "使用浏览器书签作为网站快捷入口。搜索网页和书签。",
+  "features": ["网页搜索", "书签文件夹", "拖拽整理"],
+  "previewTitle": "{product} 产品预览",
+  "tabTitle": "新标签页",
+  "searchPlaceholder": "搜索网页或浏览器书签",
+  "scenes": {
+    "quick-access": {
+      "label": "网站快捷入口",
+      "headline": "在新标签页中打开常用网站"
+    },
+    "search-suggestions": {
+      "label": "网页与书签搜索",
+      "headline": "输入内容，搜索网页和浏览器书签"
+    }
+  }
+}
