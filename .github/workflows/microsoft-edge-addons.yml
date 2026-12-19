@@ -1,0 +1,100 @@
+name: Publish to Microsoft Edge Add-ons
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "GitHub Release tag (e.g. v0.7.0)"
+        type: string
+        required: true
+      submit_for_review:
+        description: "Submit for review after upload (uncheck to save as draft)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: microsoft-edge-addons
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: microsoft-edge-addons
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
+    steps:
+      - name: Validate release tag
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Provide an existing version tag such as v0.6.0."
+            exit 1
+          fi
+          if [[ "$GITHUB_REF_TYPE" == tag && "$RELEASE_TAG" != "$GITHUB_REF_NAME" ]]; then
+            echo "::error::The release tag must match the selected tag."
+            exit 1
+          fi
+
+      - name: Download and verify release ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "newtab-$RELEASE_TAG.zip" --output "$RUNNER_TEMP/extension.zip"
+          unzip -p "$RUNNER_TEMP/extension.zip" manifest.json |
+            jq -e --arg version "${RELEASE_TAG#v}" \
+              '.version == $version and .version_name == $version'
+
+      - name: Upload to Microsoft Edge Add-ons
+        env:
+          SUBMIT_FOR_REVIEW: ${{ inputs.submit_for_review }}
+          PRODUCT_ID: ${{ vars.EDGE_PRODUCT_ID }}
+          CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          API_KEY: ${{ secrets.EDGE_API_KEY }}
+        shell: bash
+        run: |
+          set -u
+          : "${PRODUCT_ID:?}" "${CLIENT_ID:?}" "${API_KEY:?}"
+          submissions="https://api.addons.microsoftedge.microsoft.com/v1/products/$PRODUCT_ID/submissions"
+          headers=(-H "Authorization: ApiKey $API_KEY" -H "X-ClientID: $CLIENT_ID")
+
+          # Both endpoints return 202 with an operation ID in the Location header.
+          run_operation() {
+            local label=$1 endpoint=$2 response code operation result status
+            shift 2
+            response=$(curl -sS "${headers[@]}" -X POST "$@" "$endpoint" \
+              -o "$RUNNER_TEMP/edge-response" -w '%{http_code} %header{location}')
+            read -r code operation <<< "$response"
+            if [[ "$code" != 202 || -z "$operation" ]]; then
+              echo "::error::$label failed (HTTP $code). Expected 202 and an operation ID."
+              cat "$RUNNER_TEMP/edge-response"
+              return 1
+            fi
+            while true; do
+              sleep 10
+              result=$(curl -fsS --retry 3 "${headers[@]}" "$endpoint/operations/${operation##*/}")
+              status=$(jq -er '.status' <<< "$result")
+              echo "$label status: $status"
+              case "$status" in
+                Succeeded) return 0 ;;
+                InProgress) continue ;;
+                *) jq '{errorCode, message, errors}' <<< "$result"; return 1 ;;
+              esac
+            done
+          }
+
+          run_operation Upload "$submissions/draft/package" \
+            -H "Content-Type: application/zip" -T "$RUNNER_TEMP/extension.zip"
+
+          if [[ "$SUBMIT_FOR_REVIEW" != true ]]; then
+            echo "Uploaded $RELEASE_TAG as a draft. Complete the listing and submit for review in Microsoft Partner Center." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          run_operation Submission "$submissions" -H "Content-Type: text/plain" --data ''
+          echo "Submitted $RELEASE_TAG for review in Microsoft Partner Center." >> "$GITHUB_STEP_SUMMARY"
