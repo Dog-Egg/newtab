@@ -1,0 +1,61 @@
+---
+import { Check, Globe } from "@lucide/astro";
+import type { localizedRoutes } from "../i18n/routes";
+
+interface Props {
+  placement: "header" | "footer";
+  links: ReturnType<typeof localizedRoutes>["languageLinks"];
+}
+
+const {
+  placement,
+  links: { current, routes },
+} = Astro.props;
+const id = `languages-${placement}`;
+---
+
+<button
+  type="button"
+  popovertarget={id}
+  class="inline-flex h-10 items-center gap-1 text-[13px] font-medium text-[#66625d] hover:text-ink"
+>
+  <Globe size={16} aria-hidden="true" />
+  <span class="sr-only">{current.languageLabel}</span>
+  <span class="max-w-28 truncate max-sm:max-w-20">{current.label}</span>
+</button>
+<nav
+  id={id}
+  popover="auto"
+  aria-label={current.languageLabel}
+  class="max-h-[min(20rem,70dvh)] min-w-36 overflow-y-auto rounded-xl border border-line bg-white p-1 text-[13px] font-medium text-ink shadow-lg"
+>
+  {
+    routes.map(({ lang, label, path }) => (
+      <a
+        href={path}
+        lang={lang}
+        hreflang={lang}
+        aria-current={lang === current.lang ? "page" : undefined}
+        class="flex items-center justify-between gap-4 rounded-lg px-3 py-2.5 hover:bg-paper focus-visible:bg-paper"
+      >
+        {label}
+        {lang === current.lang && <Check size={15} aria-hidden="true" />}
+      </a>
+    ))
+  }
+</nav>
+
+<style>
+  @supports (position-area: bottom) {
+    nav {
+      inset: auto;
+      margin: 4px;
+      position-area: bottom;
+      position-try-fallbacks: flip-block;
+    }
+
+    #languages-footer {
+      position-area: top;
+    }
+  }
+</style>

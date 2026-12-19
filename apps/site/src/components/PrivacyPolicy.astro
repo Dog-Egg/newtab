@@ -1,5 +1,5 @@
 ---
-import LanguageLinks from "./LanguageLinks.astro";
+import LanguageSelect from "./LanguageSelect.astro";
 import { localizedRoutes, type Locale } from "../i18n/routes";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { createPageStructuredData } from "../utils/structured-data";
@@ -271,7 +271,7 @@ const structuredData = createPageStructuredData({
       <span class="max-[400px]:hidden">{PRODUCT_NAME}</span>
     </a>
     <div class="flex items-center gap-5 text-[13px] font-medium text-[#66625d]">
-      <LanguageLinks links={languageLinks} />
+      <LanguageSelect placement="header" links={languageLinks} />
       <a
         class="rounded-full bg-ink px-4 py-2.5 text-white transition hover:-translate-y-0.5"
         href={homeUrl}>← {copy.home}</a
@@ -350,10 +350,10 @@ const structuredData = createPageStructuredData({
     class="flex flex-wrap items-center justify-between gap-5 border-t border-line bg-[#f1efe9] px-[clamp(24px,6vw,96px)] py-9 text-xs"
   >
     <span>© 2026 {PRODUCT_NAME}</span>
-    <div class="flex gap-6 text-muted">
+    <div class="flex items-center gap-6 text-muted">
       <a class="hover:text-brand" href={homeUrl}>{copy.home}</a>
       <a class="hover:text-brand" href={sourceUrl}>GitHub</a>
-      <LanguageLinks links={languageLinks} />
+      <LanguageSelect placement="footer" links={languageLinks} />
     </div>
   </footer>
 </BaseLayout>

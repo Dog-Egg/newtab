@@ -1,13 +1,32 @@
 const languages = [
-  { locale: "en", lang: "en", label: "English", path: "/" },
-  { locale: "es", lang: "es", label: "Español", path: "/es/" },
-  { locale: "zh", lang: "zh-CN", label: "中文", path: "/zh/" },
+  {
+    locale: "en",
+    lang: "en",
+    label: "English",
+    languageLabel: "Language",
+    path: "/",
+  },
+  {
+    locale: "es",
+    lang: "es",
+    label: "Español",
+    languageLabel: "Idioma",
+    path: "/es/",
+  },
+  {
+    locale: "zh",
+    lang: "zh-CN",
+    label: "中文",
+    languageLabel: "语言",
+    path: "/zh/",
+  },
 ] as const;
 
 export type Locale = (typeof languages)[number]["locale"];
 
 export function localizedRoutes(locale: Locale, suffix: "" | "privacy/" = "") {
-  const homeUrl = languages.find((entry) => entry.locale === locale)!.path;
+  const current = languages.find((entry) => entry.locale === locale)!;
+  const homeUrl = current.path;
   const routes = languages.map((entry) => ({
     ...entry,
     path: entry.path + suffix,
@@ -15,7 +34,7 @@ export function localizedRoutes(locale: Locale, suffix: "" | "privacy/" = "") {
   return {
     homeUrl,
     pagePath: homeUrl + suffix,
-    languageLinks: routes.filter((entry) => entry.locale !== locale),
+    languageLinks: { current, routes },
     alternates: [...routes, { lang: "x-default", path: "/" + suffix }],
   };
 }
