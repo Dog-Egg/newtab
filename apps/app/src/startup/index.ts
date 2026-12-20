@@ -12,77 +12,90 @@ import {
   useWallpapersStore,
   wallpaperSnapshot,
 } from "../features/wallpapers/store";
-import type { StorageItem } from "../storage/storage";
-
-const startupItems = {
-  settings: settingsStorage,
-  dock: dockStorage,
-  search: searchStorage,
-  wallpaper: wallpaperStorage,
-  usage: usageStorage,
-};
+import i18n from "../i18n";
+import type { Storage, StorageItem } from "../storage/storage";
 
 export async function initializeApp() {
   const { storage } = platform;
-  const disposers: (() => void)[] = [];
+  const preferences = initializePreferences(storage);
 
-  // Changes received during the read take precedence over the snapshot.
-  function subscribeBeforeRead<T>(
-    item: StorageItem<T>,
-    apply: (value: T, isInitial: boolean) => void | Promise<void>,
-  ) {
-    let pending: { value: T } | undefined;
-    let initialized = false;
+  // Web 版要用保存的语言生成内置书签标题，扩展版可以并行读取书签树和配置。
+  if (storage.platform === "web") await preferences.ready;
+  const disposeBookmarks = initializeBookmarks(preferences.usage);
 
-    disposers.push(
-      storage.subscribe(item, (value) => {
-        if (initialized) void apply(value, false);
-        else pending = { value };
-      }),
-    );
+  const { storageFailed } = await preferences.ready;
+  const disposeNavigation = initializeBookmarkNavigation();
 
-    return (storedValue: T) => {
-      initialized = true;
-      const initialValue = pending ? pending.value : storedValue;
-      pending = undefined;
-      return apply(initialValue, true);
-    };
+  if (storageFailed) {
+    window.alert(i18n.t("app.loadFailed"));
   }
 
-  const initSettings = subscribeBeforeRead(settingsStorage, applySettings);
-  const initDock = subscribeBeforeRead(dockStorage, (value) =>
-    useDockStore.setState(value),
-  );
-  const initSearch = subscribeBeforeRead(searchStorage, (value) =>
-    useSearchSettingsStore.setState(value, true),
-  );
+  return function dispose() {
+    preferences.dispose();
+    disposeBookmarks();
+    disposeNavigation();
+  };
+}
+
+function initializePreferences(storage: Storage) {
+  // 这些配置在启动后仍需监听变化。壁纸和书签使用记录只在这里读取一次。
+  const synced = {
+    settings: subscribeBeforeRead(storage, settingsStorage, applySettings),
+    dock: subscribeBeforeRead(storage, dockStorage, (value) =>
+      useDockStore.setState(value),
+    ),
+    search: subscribeBeforeRead(storage, searchStorage, (value) =>
+      useSearchSettingsStore.setState(value, true),
+    ),
+  };
 
   let storageFailed = false;
-  const snapshotPromise = storage.readMany(startupItems, (error) => {
-    storageFailed = true;
-    console.error("Failed to read startup settings", error);
+  const snapshot = storage.readMany(
+    { ...synced, wallpaper: wallpaperStorage, usage: usageStorage },
+    (error) => {
+      storageFailed = true;
+      console.error("Failed to read startup settings", error);
+    },
+  );
+
+  // 书签模块复用这次批量读取的结果，无需等到语言切换完成。
+  const usage = snapshot.then((values) => values.usage);
+  const ready = snapshot.then(async (values) => {
+    synced.dock.initialize(values.dock);
+    synced.search.initialize(values.search);
+    useWallpapersStore.setState(wallpaperSnapshot(values.wallpaper));
+    await synced.settings.initialize(values.settings);
+    return { storageFailed };
   });
-  const usagePromise = snapshotPromise.then((snapshot) => snapshot.usage);
-
-  // Chrome can read the bookmark tree in parallel with storage.
-  if (storage.platform === "extension") {
-    disposers.push(initializeBookmarks(usagePromise));
-  }
-
-  const snapshot = await snapshotPromise;
-  initDock(snapshot.dock);
-  initSearch(snapshot.search);
-  useWallpapersStore.setState(wallpaperSnapshot(snapshot.wallpaper));
-  await initSettings(snapshot.settings);
-
-  // Web needs the saved locale to generate built-in bookmark titles.
-  if (storage.platform === "web") {
-    disposers.push(initializeBookmarks(usagePromise));
-  }
-  disposers.push(initializeBookmarkNavigation());
 
   return {
-    storageFailed,
-    dispose: () => disposers.forEach((dispose) => dispose()),
+    usage,
+    ready,
+    dispose: () => Object.values(synced).forEach((item) => item.dispose()),
   };
+}
+
+// 先订阅再读取，避免漏掉其他标签页在读取期间写入的变更。
+function subscribeBeforeRead<T>(
+  storage: Storage,
+  item: StorageItem<T>,
+  apply: (value: T, isInitial: boolean) => void | Promise<void>,
+) {
+  let pending: { value: T } | undefined;
+  let initialized = false;
+
+  const dispose = storage.subscribe(item, (value) => {
+    if (initialized) void apply(value, false);
+    else pending = { value };
+  });
+
+  function initialize(storedValue: T) {
+    initialized = true;
+    // 读取期间可能收到多次变更，优先用最后一次收到的值，避免旧快照覆盖它。
+    const initialValue = pending ? pending.value : storedValue;
+    pending = undefined;
+    return apply(initialValue, true);
+  }
+
+  return { ...item, initialize, dispose };
 }

@@ -4,11 +4,11 @@ import { App } from "./App";
 import { initializeApp } from "./startup";
 import "./styles.css";
 
-const { dispose, storageFailed } = await initializeApp();
+const dispose = await initializeApp();
 import.meta.hot?.dispose(dispose);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App storageFailed={storageFailed} />
+    <App />
   </StrictMode>,
 );

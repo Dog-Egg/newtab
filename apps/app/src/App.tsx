@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { toast, Toaster } from "sonner";
+import { Toaster } from "sonner";
 import clsx from "clsx";
 import { Settings as SettingsIcon } from "lucide-react";
 import { Launcher } from "./features/launcher/Launcher";
@@ -17,7 +17,7 @@ import { useBookmarkNodeScale } from "./features/launcher/use-bookmark-node-scal
 
 const toastOffset = { bottom: "calc(var(--corner-inset) + 3.5rem)" };
 
-export function App({ storageFailed }: { storageFailed: boolean }) {
+export function App() {
   const isLoaded = useBookmarksStore((state) => state.isLoaded);
   const { t, i18n } = useTranslation();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -28,14 +28,6 @@ export function App({ storageFailed }: { storageFailed: boolean }) {
   useEffect(() => {
     document.title = t("app.title");
   }, [i18n.resolvedLanguage, t]);
-
-  const reportedFailure = useRef(false);
-  useEffect(() => {
-    if (isLoaded && storageFailed && !reportedFailure.current) {
-      reportedFailure.current = true;
-      toast.error(t("app.loadFailed"));
-    }
-  }, [isLoaded, storageFailed, t]);
 
   const closeSettings = useCallback(() => {
     settingsButtonRef.current?.focus();

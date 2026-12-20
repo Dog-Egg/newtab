@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+beforeEach(() => {
+  vi.stubGlobal("alert", vi.fn());
+});
 
 afterEach(() => {
   vi.doUnmock("@platform");
@@ -64,8 +68,8 @@ it("starts both reads together, applies in-flight changes and never requests usa
     "search-engine-settings": { selectedEngineId: "bing" },
     wallpapers: { overlayOpacity: 0.5 },
   });
-  const { dispose, storageFailed } = await start;
-  expect(storageFailed).toBe(false);
+  const dispose = await start;
+  expect(window.alert).not.toHaveBeenCalled();
   await useWallpapersStore.getState().checkAutoSwitchOnOpen();
   expect(document.documentElement.lang).toBe("zh-CN");
   expect(useBookmarksStore.getState().usage.entries).toEqual({ a: entry });
@@ -99,10 +103,12 @@ it("keeps bookmarks available when preferences are unavailable without persistin
   vi.spyOn(console, "error").mockImplementation(() => {});
   const { initializeApp } = await import("./index");
   const { useBookmarksStore } = await import("../bookmarks/store");
-  const { dispose, storageFailed } = await initializeApp();
+  const dispose = await initializeApp();
   expect(useBookmarksStore.getState().bookmarks).toHaveLength(1);
   expect(api.storage.set).not.toHaveBeenCalled();
-  expect(storageFailed).toBe(true);
+  expect(window.alert).toHaveBeenCalledExactlyOnceWith(
+    "Could not load some settings. Using defaults.",
+  );
   dispose();
 });
 
@@ -111,9 +117,9 @@ it("reads Web bookmarks only once after applying the saved language", async () =
   sessionStorage.setItem("settings", JSON.stringify({ locale: "zh-CN" }));
   const get = vi.spyOn(Storage.prototype, "getItem");
   const { initializeApp } = await import("./index");
-  const { dispose, storageFailed } = await initializeApp();
+  const dispose = await initializeApp();
   expect(document.documentElement.lang).toBe("zh-CN");
-  expect(storageFailed).toBe(false);
+  expect(window.alert).not.toHaveBeenCalled();
   expect(
     get.mock.calls.filter(([key]) => key === "web-bookmarks"),
   ).toHaveLength(1);
