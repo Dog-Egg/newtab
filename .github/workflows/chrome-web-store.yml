@@ -62,7 +62,20 @@ jobs:
         run: |
           set -u
           : "${PUBLISHER_ID:?}" "${EXTENSION_ID:?}" "${CLIENT_ID:?}" "${CLIENT_SECRET:?}" "${REFRESH_TOKEN:?}"
-          token=$(curl -fsS https://oauth2.googleapis.com/token \
+          request() {
+            local operation="$1" status body
+            shift
+            body="$RUNNER_TEMP/chrome-response.json"
+            status=$(curl -sS -o "$body" -w '%{http_code}' "$@") || return 1
+            if [[ "$status" != 2?? ]]; then
+              echo "::error::$operation failed (HTTP $status)" >&2
+              jq -c '{error, error_description, error_uri, message} | with_entries(select(.value != null))' "$body" >&2
+              return 1
+            fi
+            cat "$body"
+          }
+
+          token=$(request "OAuth token refresh" https://oauth2.googleapis.com/token \
             --data-urlencode "client_id=$CLIENT_ID" \
             --data-urlencode "client_secret=$CLIENT_SECRET" \
             --data-urlencode "refresh_token=$REFRESH_TOKEN" \
@@ -72,20 +85,25 @@ jobs:
           api=https://chromewebstore.googleapis.com
           item="v2/publishers/$PUBLISHER_ID/items/$EXTENSION_ID"
           auth="Authorization: Bearer $token"
-          state=$(curl --fail-with-body -sS -H "$auth" -X POST \
-            -T "$RUNNER_TEMP/extension.zip" "$api/upload/$item:upload" | jq -er '.uploadState')
+          result=$(request "Package upload" -H "$auth" -X POST \
+            -T "$RUNNER_TEMP/extension.zip" "$api/upload/$item:upload")
+          state=$(jq -er '.uploadState' <<< "$result")
           while [[ "$state" == IN_PROGRESS ]]; do
             sleep 10
-            state=$(curl --fail-with-body -sS -H "$auth" "$api/$item:fetchStatus" | jq -er '.lastAsyncUploadState')
+            result=$(request "Upload status" -H "$auth" "$api/$item:fetchStatus")
+            state=$(jq -er '.lastAsyncUploadState' <<< "$result")
           done
           echo "Upload status: $state"
-          [[ "$state" == SUCCEEDED ]] || exit 1
+          if [[ "$state" != SUCCEEDED ]]; then
+            jq . <<< "$result" >&2
+            exit 1
+          fi
 
           if [[ "$SUBMIT_FOR_REVIEW" != true ]]; then
             echo "Uploaded $RELEASE_TAG as a draft. Complete the listing and submit for review in the Chrome Web Store dashboard." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
-          result=$(curl --fail-with-body -sS -H "$auth" -X POST "$api/$item:publish")
+          result=$(request "Submit for review" -H "$auth" -X POST "$api/$item:publish")
           echo "$result"
           jq -e '.state == "PENDING_REVIEW" or .state == "PUBLISHED"' <<< "$result"
