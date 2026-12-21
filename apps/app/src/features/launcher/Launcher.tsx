@@ -280,13 +280,25 @@ function isModifiableFolder(folder: BrowserBookmarkFolder) {
   return folder.unmodifiable !== "managed" && folder.folderType !== "managed";
 }
 
+function navigationDropClass(dragging: boolean, isDropTarget: boolean) {
+  if (!dragging) return;
+  return clsx(
+    styles.dropHint,
+    "relative text-white",
+    isDropTarget &&
+      "bg-slate-950/75 shadow-lg ring-2 ring-white/75 before:invisible motion-safe:scale-105",
+  );
+}
+
 function BookmarkRootDropTarget({
   root,
   active,
+  showHint,
   onSelect,
 }: {
   root: BrowserBookmarkFolder;
   active: boolean;
+  showHint: boolean;
   onSelect: () => void;
 }) {
   const data: BookmarkDndData = {
@@ -308,13 +320,13 @@ function BookmarkRootDropTarget({
       aria-pressed={active}
       className={clsx(
         "bookmark-root-tab relative flex h-10 shrink-0 items-center gap-2 rounded-lg px-4 text-sm font-semibold outline-none drop-shadow-sm transition duration-200 focus-visible:ring-2 focus-visible:ring-glass-focus",
-        // 命中状态使用深色半透明底，拖拽预览覆盖在附近时文字仍有足够对比度。
-        // ring 只负责强调目标，不会像 border 一样改变按钮和相邻元素的位置。
-        isDropTarget
-          ? "scale-105 bg-slate-950/75 text-white shadow-lg ring-2 ring-white/45"
-          : active
+        navigationDropClass(
+          showHint && isModifiableFolder(root),
+          isDropTarget,
+        ) ??
+          (active
             ? "text-white hover:bg-white/10"
-            : "text-white/70 hover:bg-white/10 hover:text-white",
+            : "text-white/70 hover:bg-white/10 hover:text-white"),
       )}
       onClick={onSelect}
     >
@@ -900,11 +912,13 @@ function AddBookmarkButton({ onClick }: { onClick: () => void }) {
 
 function BookmarkBreadcrumb({
   path,
+  dragging,
   editTitleInitially,
   onNavigate,
   onRename,
 }: {
   path: BrowserBookmarkFolder[];
+  dragging: boolean;
   editTitleInitially: boolean;
   onNavigate: (folder: BrowserBookmarkFolder) => void;
   onRename: (title: string) => void;
@@ -1009,6 +1023,7 @@ function BookmarkBreadcrumb({
                 )
               ) : (
                 <BreadcrumbDropTarget
+                  dragging={dragging}
                   folder={item}
                   isRoot={index === 0}
                   showBackIcon={index === 0 && path.length > 1}
@@ -1026,11 +1041,13 @@ function BookmarkBreadcrumb({
 function BreadcrumbDropTarget({
   folder,
   isRoot,
+  dragging,
   showBackIcon,
   onNavigate,
 }: {
   folder: BrowserBookmarkFolder;
   isRoot: boolean;
+  dragging: boolean;
   showBackIcon: boolean;
   onNavigate: () => void;
 }) {
@@ -1051,9 +1068,11 @@ function BreadcrumbDropTarget({
       ref={ref}
       type="button"
       className={clsx(
-        "flex max-w-44 shrink-0 items-center gap-2 rounded-xl px-2 py-1.5 text-white/70 outline-none transition hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60",
-        isDropTarget &&
-          "bg-white/25 font-semibold text-white ring-2 ring-white/70",
+        "flex max-w-44 shrink-0 items-center gap-2 rounded-xl px-2 py-1.5 outline-none transition focus-visible:ring-2 focus-visible:ring-white/60",
+        navigationDropClass(
+          dragging && isModifiableFolder(folder),
+          isDropTarget,
+        ) ?? "text-white/70 hover:bg-white/10 hover:text-white",
       )}
       onClick={onNavigate}
     >
@@ -1191,34 +1210,36 @@ export function Launcher() {
     if (!sourceData) return;
 
     if (
-      target?.type === "bookmark-root" &&
+      (target?.type === "bookmark-root" || target?.type === "breadcrumb") &&
       targetData?.node.type === "folder"
     ) {
+      const folder = targetData.node;
       if (
-        sourceData.node.parentId === targetData.node.id ||
-        !isModifiableFolder(targetData.node)
+        sourceData.node.parentId === folder.id ||
+        !canMoveInside(sourceData.node.id, folder)
       ) {
         return;
       }
-      // 跨根目录移动时放到目标根的末尾，现有书签顺序不会被打乱。
-      runBookmarkMutation(
-        platform.bookmarks.move(sourceData.node.id, {
-          parentId: targetData.node.id,
-          index: targetData.node.children.length,
-        }),
-      );
-      return;
-    }
 
-    if (target?.type === "breadcrumb" && targetData?.node.type === "folder") {
-      if (!canMoveInside(sourceData.node.id, targetData.node)) return;
-      // 页面化后不再依赖“拖出弹窗”：把节点放到任意祖先面包屑，
-      // 即可一次完成跨层移动，并保留该祖先中已有内容的顺序。
+      // 只在移动成功后点亮实际接收书签的导航按钮。
+      const button = target.element;
       runBookmarkMutation(
-        platform.bookmarks.move(sourceData.node.id, {
-          parentId: targetData.node.id,
-          index: targetData.node.children.length,
-        }),
+        platform.bookmarks
+          .move(sourceData.node.id, {
+            parentId: folder.id,
+            index: folder.children.length,
+          })
+          .then(() => {
+            if (
+              button?.isConnected &&
+              !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+            ) {
+              button.animate(
+                [{ backgroundColor: "rgb(255 255 255 / 38%)" }, {}],
+                320,
+              );
+            }
+          }),
       );
       return;
     }
@@ -1289,6 +1310,7 @@ export function Launcher() {
             <BookmarkBreadcrumb
               key={`${currentFolder.id}:${renameFolderId === currentFolder.id ? "editing" : "view"}`}
               path={currentPath}
+              dragging={!!activeNode}
               editTitleInitially={renameFolderId === currentFolder.id}
               onNavigate={(folder) => {
                 if (folder.id === activeRoot.id) {
@@ -1378,6 +1400,7 @@ export function Launcher() {
                   key={root.id}
                   root={root}
                   active={root.id === activeRoot.id}
+                  showHint={!!activeNode && root.id !== currentFolder.id}
                   onSelect={() => selectRootNode(root.id)}
                 />
               ))}

@@ -35,3 +35,30 @@
     box-shadow: 0 0 0 0.3rem rgba(255, 255, 255, 0.82);
   }
 }
+
+.dropHint::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  border: 1px dashed rgb(255 255 255 / 72%);
+  background-color: rgb(255 255 255 / 9%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dropHint::before {
+    animation: hintDrop 620ms ease-out;
+  }
+}
+
+@keyframes hintDrop {
+  from {
+    border-color: transparent;
+    background-color: transparent;
+  }
+  40% {
+    border-color: white;
+    background-color: rgb(255 255 255 / 25%);
+  }
+}
