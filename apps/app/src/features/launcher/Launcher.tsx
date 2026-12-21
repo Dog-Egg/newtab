@@ -343,18 +343,22 @@ function MergeTargetFrame({
   active: boolean;
   children: ReactNode;
 }) {
+  const baseSize = 64;
+  const scale = active ? 1.2 : 1;
+  const size = baseSize * scale;
+
   return (
     <span
       className="relative grid shrink-0 transform-gpu place-items-center transition-transform group-hover/bookmark:scale-[1.03]"
-      style={{ width: scaledPixels(64), height: scaledPixels(64) }}
+      style={{ width: scaledPixels(baseSize), height: scaledPixels(baseSize) }}
     >
       <span
         aria-hidden="true"
         className="absolute left-1/2 top-1/2 bg-white/30 shadow-[0_18px_35px_rgba(15,23,42,0.22)] transition-[width,height,border-radius] duration-200 ease-out"
         style={{
-          width: active ? 72 : 64,
-          height: active ? 72 : 64,
-          borderRadius: active ? 22 : 18,
+          width: size,
+          height: size,
+          borderRadius: 18 * scale,
           transform: `translate(-50%, -50%) scale(var(${BOOKMARK_NODE_SCALE_VARIABLE}, 1))`,
         }}
       />
