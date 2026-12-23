@@ -15,7 +15,14 @@ export const manifest = {
     "48": "icons/logo-48.png",
     "128": "icons/logo-128.png",
   },
-  permissions: ["bookmarks", "contextMenus", "storage", "favicon", "search"],
+  permissions: [
+    "alarms",
+    "bookmarks",
+    "contextMenus",
+    "storage",
+    "favicon",
+    "search",
+  ],
   host_permissions: [`${WALLHAVEN_ORIGIN}/*`],
   background: {
     service_worker: "background.js",

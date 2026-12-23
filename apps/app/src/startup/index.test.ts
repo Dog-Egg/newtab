@@ -70,12 +70,12 @@ it("starts both reads together, applies in-flight changes and never requests usa
   });
   const dispose = await start;
   expect(window.alert).not.toHaveBeenCalled();
-  await useWallpapersStore.getState().checkAutoSwitchOnOpen();
+  change({ wallpapers: { newValue: { overlayOpacity: 0.7 } } }, "local");
   expect(document.documentElement.lang).toBe("zh-CN");
   expect(useBookmarksStore.getState().usage.entries).toEqual({ a: entry });
   expect(useDockStore.getState().mode).toBe("recent");
   expect(useSearchSettingsStore.getState().selectedEngineId).toBe("bing");
-  expect(useWallpapersStore.getState().wallpaper.overlayOpacity).toBe(0.5);
+  expect(useWallpapersStore.getState().wallpaper.overlayOpacity).toBe(0.7);
   change(
     { k001: { newValue: { mode: "invalid" } }, "search-engine-settings": {} },
     "local",

@@ -2,10 +2,14 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { pickPopularWallpaper } from "./gallery/api";
 import { preloadWallpaper } from "./preload-wallpaper";
 import { DEFAULT_OVERLAY_OPACITY, type StoredWallpaper } from "./schema";
-import { createWallpapersStore } from "./store";
+import { canNavigateHistory, createWallpapersStore } from "./store";
 import { createTestLockManager } from "./test-lock-manager";
 
-const storage = vi.hoisted(() => ({ read: vi.fn(), write: vi.fn() }));
+const storage = vi.hoisted(() => ({
+  platform: "extension",
+  read: vi.fn(),
+  write: vi.fn(),
+}));
 
 vi.mock("@platform", () => ({ platform: { storage } }));
 vi.mock("./gallery/api", () => ({ pickPopularWallpaper: vi.fn() }));
@@ -45,114 +49,130 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("checks once per page, saves the automatic result for the next page, and skips concurrent random requests", async () => {
-  const firstTab = createWallpapersStore(stored);
-  const secondTab = createWallpapersStore(stored);
-  let finishLoad!: (loaded: boolean) => void;
-  vi.mocked(preloadWallpaper).mockImplementationOnce(
-    () =>
-      new Promise((resolve) => {
-        finishLoad = resolve;
-      }),
-  );
-
-  const auto = firstTab.getState().checkAutoSwitchOnOpen();
-  await vi.waitFor(() => expect(preloadWallpaper).toHaveBeenCalledOnce());
-  await secondTab.getState().applyRandomImage();
-  await secondTab.getState().checkAutoSwitchOnOpen();
-  expect(pickPopularWallpaper).toHaveBeenCalledOnce();
-  expect(firstTab.getState().isAutoSwitching).toBe(true);
-  expect(secondTab.getState().isAutoSwitching).toBe(false);
-  expect(firstTab.getState().imageApplication).toBeNull();
-  expect(secondTab.getState().imageApplication).toBeNull();
-
-  finishLoad(true);
-  await auto;
-  expect(firstTab.getState().isAutoSwitching).toBe(false);
-  expect(stored).toMatchObject({
-    url: nextUrl,
-    autoSwitch: { intervalMs, nextSwitchAt: now + intervalMs },
-  });
-  expect(firstTab.getState().wallpaper.url).toBe(firstUrl);
-  expect(secondTab.getState().wallpaper.url).toBe(firstUrl);
-
-  const nextTab = createWallpapersStore(stored);
-  expect(nextTab.getState().wallpaper.url).toBe(nextUrl);
-  storage.read.mockClear();
-  await nextTab.getState().checkAutoSwitchOnOpen();
-  expect(storage.read).not.toHaveBeenCalled();
-  vi.mocked(Date.now).mockReturnValue(now + intervalMs);
-  await firstTab.getState().checkAutoSwitchOnOpen();
-  expect(pickPopularWallpaper).toHaveBeenCalledOnce();
-});
-
-it("restarts the plan after manual random and keeps the other page's image", async () => {
-  const firstTab = createWallpapersStore(stored);
-  const secondTab = createWallpapersStore(stored);
-  await firstTab.getState().applyRandomImage();
-  await secondTab.getState().checkAutoSwitchOnOpen();
-
-  expect(pickPopularWallpaper).toHaveBeenCalledOnce();
-  expect(firstTab.getState().wallpaper.url).toBe(nextUrl);
-  expect(secondTab.getState().wallpaper.url).toBe(firstUrl);
+it("restarts the plan after manual random and syncs without writing back", async () => {
+  const first = createWallpapersStore(stored);
+  const second = createWallpapersStore(stored);
+  await first.getState().applyRandomImage();
   expect(stored.autoSwitch?.nextSwitchAt).toBe(now + intervalMs);
+  await first.getState().syncWallpaper(stored);
+  await second.getState().syncWallpaper(stored);
+  expect(first.getState().history).toEqual({
+    urls: [firstUrl, nextUrl],
+    index: 1,
+  });
+  expect(second.getState().wallpaper.url).toBe(nextUrl);
+  expect(second.getState().history).toEqual({ urls: [firstUrl], index: 0 });
+  expect(canNavigateHistory(second.getState(), -1)).toBe(true);
+  expect(storage.write).toHaveBeenCalledOnce();
+  vi.mocked(Date.now).mockReturnValue(now + 1000);
+  first.getState().navigateHistory(-1);
+  await vi.waitFor(() => expect(stored.url).toBe(firstUrl));
+  expect(stored.autoSwitch?.nextSwitchAt).toBe(now + intervalMs + 1000);
 });
 
-it("restarts the plan after automatic failure and preserves it after manual failure", async () => {
-  vi.mocked(pickPopularWallpaper).mockRejectedValue(new Error("offline"));
+it("returns to the local selection before stepping back through history", async () => {
   const tab = createWallpapersStore(stored);
   await tab.getState().applyRandomImage();
+  stored = { ...stored, url: manualUrl };
+  await tab.getState().syncWallpaper(stored);
+  expect(tab.getState().wallpaper.url).toBe(manualUrl);
+
+  tab.getState().navigateHistory(-1);
+  await vi.waitFor(() => expect(stored.url).toBe(nextUrl));
+  expect(tab.getState().history).toEqual({
+    urls: [firstUrl, nextUrl],
+    index: 1,
+  });
+  expect(canNavigateHistory(tab.getState(), 1)).toBe(false);
+
+  tab.getState().navigateHistory(-1);
+  await vi.waitFor(() => expect(stored.url).toBe(firstUrl));
+  expect(canNavigateHistory(tab.getState(), -1)).toBe(false);
+});
+
+it("preserves forward navigation when an external image arrives mid-load", async () => {
+  const tab = createWallpapersStore(stored);
+  await tab.getState().applyRandomImage();
+  tab.getState().navigateHistory(-1);
+  await vi.waitFor(() => expect(stored.url).toBe(firstUrl));
+  let finish!: (loaded: boolean) => void;
+  vi.mocked(preloadWallpaper).mockReturnValueOnce(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  tab.getState().navigateHistory(1);
+  await tab.getState().syncWallpaper({ ...stored, url: manualUrl });
+  expect(tab.getState().history).toEqual({
+    urls: [firstUrl, nextUrl],
+    index: 0,
+  });
+  finish(true);
+  await vi.waitFor(() => expect(stored.url).toBe(nextUrl));
+  expect(tab.getState().history).toEqual({
+    urls: [firstUrl, nextUrl],
+    index: 1,
+  });
+  expect(tab.getState().wallpaper.url).toBe(nextUrl);
+});
+
+it("keeps the visible wallpaper and history when a synced URL fails", async () => {
+  const tab = createWallpapersStore(stored);
+  vi.mocked(preloadWallpaper).mockResolvedValue(false);
+  await tab.getState().syncWallpaper({ ...stored, url: nextUrl });
+  expect(tab.getState().wallpaper.url).toBe(firstUrl);
+  expect(tab.getState().history.urls).toEqual([firstUrl]);
+  expect(storage.write).not.toHaveBeenCalled();
+});
+
+it("ignores a slow synced image after a successful manual change", async () => {
+  const tab = createWallpapersStore(stored);
+  let finish!: (loaded: boolean) => void;
+  vi.mocked(preloadWallpaper).mockReturnValueOnce(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  const sync = tab.getState().syncWallpaper({ ...stored, url: nextUrl });
+  tab.getState().applyImage(manualUrl, "custom");
+  await vi.waitFor(() => expect(stored.url).toBe(manualUrl));
+  finish(true);
+  await sync;
+  expect(tab.getState().wallpaper.url).toBe(manualUrl);
+});
+
+it("propagates the original storage error from wallpaper actions", async () => {
+  const error = new Error("storage unavailable");
+  storage.write.mockRejectedValue(error);
+  const tab = createWallpapersStore(stored);
+  const actions = tab.getState();
+  await expect(actions.setOverlayOpacity(0.6)).rejects.toBe(error);
+  await expect(actions.setAutoSwitchInterval(undefined)).rejects.toBe(error);
+  await expect(actions.applyImage(manualUrl, "custom")).rejects.toBe(error);
+  await expect(actions.navigateHistory(-1)).rejects.toBe(error);
+  await expect(actions.applyRandomImage()).rejects.toBe(error);
+  expect(tab.getState().imageApplication).toBeNull();
+});
+
+it("reports the random request failure and rethrows the original error", async () => {
+  const error = new Error("offline");
+  vi.mocked(pickPopularWallpaper).mockRejectedValue(error);
+  const tab = createWallpapersStore(stored);
+  await expect(tab.getState().applyRandomImage()).rejects.toBe(error);
   expect(tab.getState().imageApplication).toEqual({
     input: "random",
     status: "error",
   });
   expect(stored.autoSwitch?.nextSwitchAt).toBe(now);
-
-  await tab.getState().checkAutoSwitchOnOpen();
-  expect(stored.url).toBe(firstUrl);
-  expect(stored.autoSwitch?.nextSwitchAt).toBe(now + intervalMs);
 });
 
-it("merges overlay edits from an old page with the latest saved URL and schedule", async () => {
+it("does not reschedule when editing the overlay", async () => {
   const tab = createWallpapersStore(stored);
-  await tab.getState().checkAutoSwitchOnOpen();
   tab.getState().setOverlayOpacity(0.6);
   tab.getState().setOverlayOpacity(0.7);
-  await locks.request("wallpapers", () =>
-    expect(stored).toEqual({
-      url: nextUrl,
-      overlayOpacity: 0.7,
-      autoSwitch: { intervalMs, nextSwitchAt: now + intervalMs },
-    }),
-  );
-  expect(tab.getState().wallpaper).toEqual({
-    url: firstUrl,
-    overlayOpacity: 0.7,
-  });
-
-  tab.getState().applyImage(manualUrl, "custom");
-  await vi.waitFor(() => expect(stored.url).toBe(manualUrl));
-  expect(tab.getState().wallpaper.url).toBe(manualUrl);
-});
-
-it("discards an automatic result when the interval is switched off during loading", async () => {
-  const tab = createWallpapersStore(stored);
-  let finishLoad!: (loaded: boolean) => void;
-  vi.mocked(preloadWallpaper).mockImplementationOnce(
-    () =>
-      new Promise((resolve) => {
-        finishLoad = resolve;
-      }),
-  );
-
-  const auto = tab.getState().checkAutoSwitchOnOpen();
-  await vi.waitFor(() => expect(preloadWallpaper).toHaveBeenCalledOnce());
-  await tab.getState().setAutoSwitchInterval(undefined);
-  finishLoad(true);
-  await auto;
-
-  expect(stored).toEqual({
-    url: firstUrl,
-    overlayOpacity: DEFAULT_OVERLAY_OPACITY,
+  await locks.request("wallpapers", () => {
+    expect(storage.write).toHaveBeenCalledOnce();
+    expect(stored.overlayOpacity).toBe(0.7);
+    expect(stored.autoSwitch?.nextSwitchAt).toBe(now);
   });
 });

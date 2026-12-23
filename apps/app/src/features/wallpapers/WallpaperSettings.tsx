@@ -1,3 +1,4 @@
+import { platform } from "@platform";
 import { useState } from "react";
 import clsx from "clsx";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -117,7 +118,7 @@ export function WallpaperSettings() {
             onChange={setOverlayOpacity}
           />
         </div>
-        <AutoSwitchSelect />
+        {platform.storage.platform === "extension" && <AutoSwitchSelect />}
       </div>
 
       <div

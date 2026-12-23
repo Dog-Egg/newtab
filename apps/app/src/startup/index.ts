@@ -8,10 +8,7 @@ import { useSearchSettingsStore } from "../features/search/use-search-engine-set
 import { settingsStorage } from "../features/settings/storage";
 import { applySettings } from "../features/settings/store";
 import { wallpaperStorage } from "../features/wallpapers/storage";
-import {
-  useWallpapersStore,
-  wallpaperSnapshot,
-} from "../features/wallpapers/store";
+import { useWallpapersStore } from "../features/wallpapers/store";
 import i18n from "../i18n";
 import type { Storage, StorageItem } from "../storage/storage";
 
@@ -38,7 +35,7 @@ export async function initializeApp() {
 }
 
 function initializePreferences(storage: Storage) {
-  // 这些配置在启动后仍需监听变化。壁纸和书签使用记录只在这里读取一次。
+  // 这些配置在启动后仍需监听变化。书签使用记录只在这里读取一次。
   const synced = {
     settings: subscribeBeforeRead(storage, settingsStorage, applySettings),
     dock: subscribeBeforeRead(storage, dockStorage, (value) =>
@@ -47,11 +44,16 @@ function initializePreferences(storage: Storage) {
     search: subscribeBeforeRead(storage, searchStorage, (value) =>
       useSearchSettingsStore.setState(value, true),
     ),
+    wallpaper: subscribeBeforeRead(
+      storage,
+      wallpaperStorage,
+      useWallpapersStore.getState().syncWallpaper,
+    ),
   };
 
   let storageFailed = false;
   const snapshot = storage.readMany(
-    { ...synced, wallpaper: wallpaperStorage, usage: usageStorage },
+    { ...synced, usage: usageStorage },
     (error) => {
       storageFailed = true;
       console.error("Failed to read startup settings", error);
@@ -63,7 +65,7 @@ function initializePreferences(storage: Storage) {
   const ready = snapshot.then(async (values) => {
     synced.dock.initialize(values.dock);
     synced.search.initialize(values.search);
-    useWallpapersStore.setState(wallpaperSnapshot(values.wallpaper));
+    void synced.wallpaper.initialize(values.wallpaper);
     await synced.settings.initialize(values.settings);
     return { storageFailed };
   });

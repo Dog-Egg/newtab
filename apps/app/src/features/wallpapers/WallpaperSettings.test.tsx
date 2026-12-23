@@ -28,6 +28,7 @@ let locks: ReturnType<typeof createTestLockManager>;
 vi.mock("@platform", () => ({
   platform: {
     storage: {
+      platform: "extension",
       read: async ({
         key,
         schema,
@@ -78,7 +79,6 @@ beforeEach(() => {
 
 afterEach(async () => {
   cleanup();
-  await locks.request("wallpapers:random", () => {});
   await locks.request("wallpapers", () => {});
   storage.wallpaper = undefined;
   useWallpapersStore.setState(useWallpapersStore.getInitialState());
@@ -105,6 +105,32 @@ function wallpaper(id: string) {
     thumbs: { large: `https://th.wallhaven.cc/lg/${id}.jpg` },
   };
 }
+
+it("hides automatic switching on web and keeps manual selection", async () => {
+  const previous = platform.storage.platform;
+  platform.storage.platform = "web";
+  try {
+    render(<Settings />);
+    clickButton("settings.wallpaper");
+    expect(screen.queryByText("settings.wallpaperAutoSwitch.label")).toBeNull();
+    submitUrl("https://example.com/web.jpg");
+    await act(async () => fireEvent.load(images[0]));
+    expect(storage.wallpaper?.url).toBe("https://example.com/web.jpg");
+  } finally {
+    platform.storage.platform = previous;
+  }
+});
+
+it("falls back to the default on first load without overwriting storage", async () => {
+  useWallpapersStore.setState({
+    wallpaper: { url: "https://example.com/broken.jpg", overlayOpacity: 0.5 },
+  });
+  const { container } = render(<WallpaperBackground />);
+  await act(async () => fireEvent.error(images[0]));
+  await act(async () => fireEvent.load(images[1]));
+  expect(container.querySelector("img")?.src).toBe(images[1].src);
+  expect(storage.wallpaper).toBeUndefined();
+});
 
 it("offers only off and fixed presets from one hour to seven days", async () => {
   render(<Settings />);
@@ -294,10 +320,12 @@ it("keeps a random request across button remounts and cancels it on manual selec
   render(<RandomWallpaperButton />);
   const button = screen.getByRole("button", { name: "app.randomWallpaper" });
   expect(button).toHaveProperty("disabled", true);
-  act(() => useWallpapersStore.getState().setOverlayOpacity(0.6));
+  await act(() => useWallpapersStore.getState().setOverlayOpacity(0.6));
   expect(signal?.aborted).toBe(false);
 
-  act(() => useWallpapersStore.getState().applyImage(manualUrl, "custom"));
+  act(() => {
+    void useWallpapersStore.getState().applyImage(manualUrl, "custom");
+  });
   expect(signal?.aborted).toBe(true);
   await act(async () => fireEvent.load(images[0]));
   await act(async () => finishRequest(new Response(null, { status: 500 })));

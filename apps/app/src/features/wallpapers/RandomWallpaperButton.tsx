@@ -10,7 +10,6 @@ const toastId = "random-wallpaper";
 export function RandomWallpaperButton({ className }: { className?: string }) {
   const { t } = useTranslation();
   const application = useWallpapersStore((state) => state.imageApplication);
-  const isAutoSwitching = useWallpapersStore((state) => state.isAutoSwitching);
   const applyRandomImage = useWallpapersStore(
     (state) => state.applyRandomImage,
   );
@@ -32,7 +31,7 @@ export function RandomWallpaperButton({ className }: { className?: string }) {
       className={className}
       label={t("app.randomWallpaper")}
       aria-busy={loading}
-      disabled={busy || isAutoSwitching}
+      disabled={busy}
       onClick={() => {
         toast.dismiss(toastId);
         void applyRandomImage();

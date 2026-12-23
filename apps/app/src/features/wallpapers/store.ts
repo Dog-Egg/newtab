@@ -1,3 +1,4 @@
+import { platform } from "@platform";
 import { create } from "zustand";
 import { pickPopularWallpaper } from "./gallery/api";
 import {
@@ -9,14 +10,12 @@ import { DEFAULT_WALLPAPER_URL, preloadWallpaper } from "./preload-wallpaper";
 import type { StoredWallpaper } from "./schema";
 import {
   wallpaperStorage,
-  readStoredWallpaper,
+  scheduleNext,
   updateStoredWallpaper,
-  withRandomWallpaperLock,
 } from "./storage";
 
 type ImageInput = "gallery" | "custom";
 type HistoryStep = -1 | 1;
-type RandomSource = "manual" | "auto";
 type VisibleWallpaper = Pick<StoredWallpaper, "url" | "overlayOpacity">;
 
 type WallpaperSelection =
@@ -32,59 +31,45 @@ export function isWallpaperChangePending(application: ImageApplication | null) {
 }
 
 type WallpapersStore = {
-  nextSwitchAtOnOpen: number | undefined;
   wallpaper: VisibleWallpaper;
   history: WallpaperHistory;
   imageApplication: ImageApplication | null;
   autoSwitchInterval: number | undefined;
-  isAutoSwitching: boolean;
-  applyImage: (url: string, input: ImageInput) => void;
+  applyImage: (url: string, input: ImageInput) => Promise<void>;
   applyRandomImage: () => Promise<void>;
-  checkAutoSwitchOnOpen: () => Promise<void>;
-  navigateHistory: (step: HistoryStep) => void;
-  setOverlayOpacity: (opacity: number) => void;
+  syncWallpaper: (stored: StoredWallpaper, initial?: boolean) => Promise<void>;
+  navigateHistory: (step: HistoryStep) => Promise<void>;
+  setOverlayOpacity: (opacity: number) => Promise<void>;
   setAutoSwitchInterval: (intervalMs: number | undefined) => Promise<void>;
 };
 
 function getNavigationTarget(
-  { history, imageApplication }: WallpapersStore,
+  { history, imageApplication, wallpaper }: WallpapersStore,
   step: HistoryStep,
 ) {
-  const index =
+  if (
     imageApplication?.input === "history" &&
     imageApplication.status === "loading"
-      ? imageApplication.index
-      : history.index;
+  ) {
+    return getHistoryEntry(history, imageApplication.index + step);
+  }
 
-  return getHistoryEntry(history, index + step);
+  // Synced images leave the cursor on the last local selection.
+  if (step === -1 && wallpaper.url !== history.urls[history.index]) {
+    return getHistoryEntry(history, history.index);
+  }
+  return getHistoryEntry(history, history.index + step);
 }
 
 export function canNavigateHistory(state: WallpapersStore, step: HistoryStep) {
   return getNavigationTarget(state, step) !== null;
 }
 
-function scheduleNext(intervalMs: number | undefined) {
-  if (intervalMs === undefined) return;
-  return {
-    intervalMs,
-    nextSwitchAt: Math.min(Date.now() + intervalMs, Number.MAX_SAFE_INTEGER),
-  };
-}
-
-function reportStorageError(error: unknown) {
-  console.error("[wallpapers] Failed to save wallpaper settings", error);
-}
-
-// Each page keeps the image it opened with, plus its own manual selections.
-export function wallpaperSnapshot({
-  autoSwitch,
-  ...wallpaper
-}: StoredWallpaper) {
+function wallpaperSnapshot({ autoSwitch, ...wallpaper }: StoredWallpaper) {
   return {
     wallpaper,
     history: { urls: [wallpaper.url], index: 0 },
     autoSwitchInterval: autoSwitch?.intervalMs,
-    nextSwitchAtOnOpen: autoSwitch?.nextSwitchAt,
   };
 }
 
@@ -92,12 +77,12 @@ export function createWallpapersStore(
   initial = wallpaperStorage.schema.parse(undefined),
 ) {
   let randomRequest: AbortController | undefined;
-  let checkedOnOpen = false;
+  let syncedUrl = initial.url;
+  let pendingOpacity: number | undefined;
   const store = create<WallpapersStore>()((_set, get) => ({
     ...wallpaperSnapshot(initial),
     imageApplication: null,
-    isAutoSwitching: false,
-    applyImage: (url, input) => {
+    applyImage: async (url, input) => {
       const { imageApplication } = get();
       if (
         imageApplication?.status === "loading" &&
@@ -107,32 +92,79 @@ export function createWallpapersStore(
         return;
       }
 
-      selectWallpaper({ url, input });
+      return selectWallpaper({ url, input });
     },
-    applyRandomImage: () => changeRandomWallpaper("manual"),
-    checkAutoSwitchOnOpen: async () => {
-      if (checkedOnOpen) return;
-      checkedOnOpen = true;
-      const due = get().nextSwitchAtOnOpen;
-      if (due === undefined || due > Date.now()) return;
-      await changeRandomWallpaper("auto");
+    applyRandomImage: async () => {
+      const { wallpaper, imageApplication } = get();
+      if (isWallpaperChangePending(imageApplication)) return;
+
+      const request = new AbortController();
+      randomRequest = request;
+      store.setState({
+        imageApplication: { input: "random", status: "picking" },
+      });
+      let url: string | undefined;
+      try {
+        url = await pickPopularWallpaper(
+          wallpaper.url ?? DEFAULT_WALLPAPER_URL,
+          request.signal,
+        );
+      } catch (error) {
+        if (request.signal.aborted) return;
+        store.setState({
+          imageApplication: { input: "random", status: "error" },
+        });
+        throw error;
+      } finally {
+        if (randomRequest === request) randomRequest = undefined;
+      }
+      if (request.signal.aborted) return;
+      if (url) return selectWallpaper({ input: "random", url });
+      store.setState({
+        imageApplication: { input: "random", status: "empty" },
+      });
     },
-    navigateHistory: (step) => {
+    syncWallpaper: async (stored, initial) => {
+      if (initial) {
+        syncedUrl = stored.url;
+        store.setState(wallpaperSnapshot(stored));
+        return;
+      }
+      const { url, overlayOpacity, autoSwitch } = stored;
+      store.setState({
+        autoSwitchInterval: autoSwitch?.intervalMs,
+        wallpaper: {
+          ...get().wallpaper,
+          overlayOpacity: pendingOpacity ?? overlayOpacity,
+        },
+      });
+      if (url === syncedUrl) return;
+      syncedUrl = url;
+      if (url === get().wallpaper.url) return;
+      const loaded = await preloadWallpaper(url ?? DEFAULT_WALLPAPER_URL);
+      if (!loaded || syncedUrl !== url) return;
+      // Only manual selections in this tab own its history and cursor.
+      store.setState(({ wallpaper }) => ({ wallpaper: { ...wallpaper, url } }));
+    },
+    navigateHistory: async (step) => {
       const target = getNavigationTarget(get(), step);
-      if (target) selectWallpaper({ ...target, input: "history" });
+      if (target) return selectWallpaper({ ...target, input: "history" });
     },
-    setOverlayOpacity: (overlayOpacity) => {
+    setOverlayOpacity: async (overlayOpacity) => {
       const { wallpaper } = get();
       if (wallpaper.overlayOpacity === overlayOpacity) return;
       store.setState({ wallpaper: { ...wallpaper, overlayOpacity } });
-      void updateStoredWallpaper((stored) => {
+      pendingOpacity = overlayOpacity;
+      await updateStoredWallpaper((stored) => {
         if (
-          get().wallpaper.overlayOpacity === overlayOpacity &&
+          pendingOpacity === overlayOpacity &&
           stored.overlayOpacity !== overlayOpacity
         ) {
           return { overlayOpacity };
         }
-      }).catch(reportStorageError);
+      }).finally(() => {
+        if (pendingOpacity === overlayOpacity) pendingOpacity = undefined;
+      });
     },
     setAutoSwitchInterval: async (intervalMs) => {
       if (
@@ -142,144 +174,32 @@ export function createWallpapersStore(
         return;
       }
       store.setState({ autoSwitchInterval: intervalMs });
-      try {
-        await updateStoredWallpaper(() => ({
-          autoSwitch: scheduleNext(intervalMs),
-        }));
-      } catch (error) {
-        reportStorageError(error);
-      }
+      await updateStoredWallpaper(() => ({
+        autoSwitch: scheduleNext(intervalMs),
+      }));
     },
   }));
 
-  async function changeRandomWallpaper(source: RandomSource) {
-    const manual = source === "manual";
-    try {
-      await withRandomWallpaperLock(async () => {
-        const { wallpaper, imageApplication } = store.getState();
-        if (manual && isWallpaperChangePending(imageApplication)) return;
-
-        // Check after taking the lock so a just-completed task can advance the plan.
-        const stored = manual ? undefined : await readStoredWallpaper();
-        const plan = stored?.autoSwitch;
-        if (!manual && (!plan || plan.nextSwitchAt > Date.now())) return;
-
-        console.info("[wallpapers] Random switch started", { source });
-        const request = new AbortController();
-        if (manual) {
-          randomRequest = request;
-          store.setState({
-            imageApplication: { input: "random", status: "picking" },
-          });
-        } else {
-          store.setState({ isAutoSwitching: true });
-        }
-        try {
-          const currentUrl = manual ? wallpaper.url : stored?.url;
-          const selected = await pickPopularWallpaper(
-            currentUrl ?? DEFAULT_WALLPAPER_URL,
-            request.signal,
-          ).catch((error: unknown) => {
-            if (!request.signal.aborted) {
-              console.warn("[wallpapers] Random wallpaper request failed", {
-                source,
-                error,
-              });
-            }
-            return null;
-          });
-          if (request.signal.aborted) return;
-
-          if (manual && selected) {
-            store.setState({
-              imageApplication: {
-                input: "random",
-                url: selected,
-                status: "loading",
-              },
-            });
-          }
-          const loaded = selected
-            ? await preloadWallpaper(selected, request.signal)
-            : false;
-          if (request.signal.aborted) return;
-
-          if (selected && !loaded) {
-            console.warn("[wallpapers] Random wallpaper preload failed", {
-              source,
-            });
-          }
-
-          if (plan) {
-            const saved = await updateStoredWallpaper((latest) => {
-              // A manual selection or settings edit may have replaced this plan while the image loaded.
-              if (
-                latest.autoSwitch?.nextSwitchAt !== plan.nextSwitchAt ||
-                latest.autoSwitch.intervalMs !== plan.intervalMs ||
-                latest.url !== stored?.url
-              )
-                return;
-
-              return {
-                ...(loaded && selected ? { url: selected } : {}),
-                autoSwitch: scheduleNext(plan.intervalMs),
-              };
-            });
-            if (saved?.url) {
-              console.info(
-                "[wallpapers] Automatic wallpaper saved for the next page load",
-                saved.autoSwitch,
-              );
-            }
-          } else if (loaded && selected) {
-            await applySelection({ input: "random", url: selected });
-          } else {
-            store.setState({
-              imageApplication: {
-                input: "random",
-                status: selected === undefined ? "empty" : "error",
-              },
-            });
-          }
-        } finally {
-          if (manual) randomRequest = undefined;
-          else store.setState({ isAutoSwitching: false });
-        }
-      });
-    } catch (error) {
-      console.error("[wallpapers] Random switch failed", { source, error });
-    }
-  }
-
-  function selectWallpaper(selection: WallpaperSelection) {
-    randomRequest?.abort();
+  async function selectWallpaper(selection: WallpaperSelection) {
+    if (selection.input !== "random") randomRequest?.abort();
     if (selection.url === store.getState().wallpaper.url) {
-      void applySelection(selection);
-      return;
+      return applySelection(selection);
     }
 
     const application: ImageApplication = { ...selection, status: "loading" };
     store.setState({ imageApplication: application });
-    void preloadWallpaper(selection.url ?? DEFAULT_WALLPAPER_URL).then(
-      (loaded) => {
-        if (store.getState().imageApplication !== application) return;
-
-        if (loaded) void applySelection(selection);
-        else {
-          console.warn("[wallpapers] Selected wallpaper preload failed", {
-            input: selection.input,
-          });
-          store.setState({
-            imageApplication: { ...application, status: "error" },
-          });
-        }
-      },
+    const loaded = await preloadWallpaper(
+      selection.url ?? DEFAULT_WALLPAPER_URL,
     );
+    if (store.getState().imageApplication !== application) return;
+    if (loaded) return applySelection(selection);
+    store.setState({ imageApplication: { ...application, status: "error" } });
   }
 
   async function applySelection(selection: WallpaperSelection) {
     const { history, wallpaper } = store.getState();
     const { url } = selection;
+    syncedUrl = url;
     const nextHistory =
       selection.input === "history"
         ? { ...history, index: selection.index }
@@ -290,19 +210,16 @@ export function createWallpapersStore(
       history: nextHistory,
       imageApplication: null,
     });
-    const saved = await updateStoredWallpaper((stored) => {
-      if (url === wallpaper.url && url === stored.url) return;
+    await updateStoredWallpaper((stored) => {
+      if (url === stored.url && !stored.autoSwitch) return;
       return {
         url,
-        autoSwitch: scheduleNext(stored.autoSwitch?.intervalMs),
+        autoSwitch:
+          platform.storage.platform === "extension"
+            ? scheduleNext(stored.autoSwitch?.intervalMs)
+            : stored.autoSwitch,
       };
-    }).catch(reportStorageError);
-    if (saved) {
-      console.info("[wallpapers] Manual wallpaper selection saved", {
-        input: selection.input,
-        ...saved.autoSwitch,
-      });
-    }
+    });
   }
 
   return store;

@@ -16,16 +16,19 @@ export function WallpaperBackground() {
 
     let canceled = false;
     void preloadWallpaper(wallpaperUrl).then((loaded) => {
-      if (loaded && !canceled) setReadyUrl(wallpaperUrl);
+      if (canceled) return;
+      if (loaded) setReadyUrl(wallpaperUrl);
+      else if (!activeUrl && wallpaperUrl !== DEFAULT_WALLPAPER_URL) {
+        useWallpapersStore.setState(({ wallpaper }) => ({
+          wallpaper: { ...wallpaper, url: undefined },
+          history: { urls: [undefined], index: 0 },
+        }));
+      }
     });
     return () => {
       canceled = true;
     };
   }, [activeUrl, wallpaperUrl]);
-
-  useEffect(() => {
-    void useWallpapersStore.getState().checkAutoSwitchOnOpen();
-  }, []);
 
   const fadingUrl =
     readyUrl === wallpaperUrl && readyUrl !== activeUrl ? readyUrl : undefined;
