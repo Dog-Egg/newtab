@@ -1,9 +1,6 @@
 import { settingsStorage } from "../../features/settings/storage";
 import { searchStorage } from "../../features/search/storage";
-import {
-  chromeStorage,
-  onChromeStorageChange,
-} from "../../platform/chrome-storage";
+import { getMany, subscribeMany } from "@project/storage";
 import { getLocaleFromLanguage } from "../../i18n/locale";
 import { createRefreshScheduler } from "../context-menu-refresh";
 import { removeAllContextMenus } from "./chrome";
@@ -16,7 +13,7 @@ const menuItems = { settings: settingsStorage, search: searchStorage };
 const defaultLocale = getLocaleFromLanguage(chrome.i18n.getUILanguage());
 
 async function rebuildContextMenus() {
-  const { settings, search } = await chromeStorage.readMany(menuItems);
+  const { settings, search } = await getMany(menuItems);
   await removeAllContextMenus();
   await createSelectedTextSearchMenu(search, settings.locale ?? defaultLocale);
 }
@@ -32,7 +29,7 @@ export function registerContextMenus() {
   chrome.runtime.onInstalled.addListener(refreshContextMenus);
   chrome.runtime.onStartup.addListener(refreshContextMenus);
 
-  onChromeStorageChange(Object.values(menuItems), refreshContextMenus);
+  subscribeMany(Object.values(menuItems), refreshContextMenus);
   chrome.contextMenus.onClicked.addListener((info) => {
     handleSelectedTextSearchMenuClick(info);
   });

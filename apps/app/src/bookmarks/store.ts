@@ -6,7 +6,7 @@ import {
   type BrowserBookmarkNode,
 } from "./bookmark-tree";
 import {
-  parseBookmarkUsage,
+  usageStorage,
   reconcileBookmarkUsage,
   type BookmarkUsage,
 } from "./bookmark-usage";
@@ -16,17 +16,17 @@ type BookmarksStore = {
   bookmarkTree: BrowserBookmarkNode[];
   bookmarks: BrowserBookmarkItem[];
   usage: BookmarkUsage;
-  recordBookmarkClick: (bookmarkId: string) => void;
+  recordBookmarkClick: (bookmarkId: string) => Promise<void>;
 };
 
 export const useBookmarksStore = create<BookmarksStore>()(() => ({
   isLoaded: false,
   bookmarkTree: [],
   bookmarks: [],
-  usage: parseBookmarkUsage(undefined),
+  usage: usageStorage.parse(undefined),
   recordBookmarkClick: (bookmarkId) => {
-    // Submit before navigation; keep the dock ranking fixed until reopening.
-    void platform.bookmarkUsage.record(bookmarkId).catch((error: unknown) => {
+    // Keep the dock ranking fixed until reopening.
+    return platform.bookmarkUsage.record(bookmarkId).catch((error: unknown) => {
       console.error("Failed to record bookmark click", error);
     });
   },
@@ -56,7 +56,7 @@ async function readBookmarks() {
 export function initializeBookmarks(initial: Promise<BookmarkUsage>) {
   let active = true;
   let refreshVersion = 0;
-  let usage = parseBookmarkUsage(undefined);
+  let usage = usageStorage.parse(undefined);
   useBookmarksStore.setState({
     isLoaded: false,
     ...deriveBookmarkData([], usage),
@@ -79,7 +79,7 @@ export function initializeBookmarks(initial: Promise<BookmarkUsage>) {
       readBookmarks(),
       initial.catch((error: unknown) => {
         console.error("Failed to read bookmark usage", error);
-        return parseBookmarkUsage(undefined);
+        return usageStorage.parse(undefined);
       }),
     ]);
     let tree = initialTree ?? [];

@@ -15,17 +15,18 @@ afterEach(() => {
 });
 
 function extension(get: () => Promise<Record<string, unknown>>) {
+  vi.stubGlobal("__PLATFORM__", "extension");
   vi.doMock("@platform", () => import("../platform/extension"));
   const event = () => ({ addListener: vi.fn(), removeListener: vi.fn() });
   const onChanged = event();
-  const storage = { get: vi.fn(get), set: vi.fn() };
+  const storage = { get: vi.fn(get), set: vi.fn(), onChanged };
   const getTree = vi.fn((callback) =>
     callback([{ id: "a", title: "Link", url: "https://example.com" }]),
   );
   const sendMessage = vi.fn();
   vi.stubGlobal("chrome", {
     i18n: { getUILanguage: () => "en" },
-    storage: { local: storage, onChanged },
+    storage: { local: storage },
     runtime: { sendMessage },
     bookmarks: {
       getTree,

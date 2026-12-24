@@ -10,8 +10,8 @@ const { createMenu, getStorage } = vi.hoisted(() => ({
 vi.mock("./chrome", () => ({
   createContextMenuItem: createMenu,
 }));
-vi.mock("../../platform/chrome-storage", () => ({
-  chromeStorage: { read: getStorage },
+vi.mock("../../features/search/storage", () => ({
+  searchStorage: { get: getStorage },
 }));
 afterEach(() => {
   vi.clearAllMocks();

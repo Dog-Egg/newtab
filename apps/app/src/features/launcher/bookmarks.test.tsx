@@ -10,7 +10,8 @@ import {
   useBookmarkNavigationStore,
 } from "./bookmark-navigation-store";
 import {
-  parseBookmarkUsage,
+  type BookmarkUsage,
+  usageStorage,
   recordBookmarkUsage,
 } from "../../bookmarks/bookmark-usage";
 
@@ -61,7 +62,7 @@ beforeEach(() => {
     onChange = callback;
     return unsubscribe;
   });
-  api.readUsage.mockResolvedValue(parseBookmarkUsage(undefined));
+  api.readUsage.mockResolvedValue(usageStorage.parse(undefined));
   api.read.mockResolvedValue(tree);
 });
 afterEach(() => {
@@ -190,9 +191,9 @@ function mountStartup() {
 }
 
 it("waits for delayed usage so the dock ranking exists when startup finishes", async () => {
-  let resolveUsage!: (value: ReturnType<typeof parseBookmarkUsage>) => void;
+  let resolveUsage!: (value: BookmarkUsage) => void;
   api.readUsage.mockReturnValue(
-    new Promise<ReturnType<typeof parseBookmarkUsage>>((resolve) => {
+    new Promise<BookmarkUsage>((resolve) => {
       resolveUsage = resolve;
     }),
   );
@@ -212,7 +213,7 @@ it("waits for delayed usage so the dock ranking exists when startup finishes", a
 
     await act(async () => {
       resolveUsage(
-        recordBookmarkUsage(parseBookmarkUsage(undefined), { id: "link" }, 0),
+        recordBookmarkUsage(usageStorage.parse(undefined), { id: "link" }, 0),
       );
     });
     expect(view.container.textContent).toBe("ready");
@@ -292,7 +293,7 @@ function deferred<T>() {
 }
 
 it("publishes one complete startup snapshot after catching up with bookmark changes", async () => {
-  const usage = deferred<ReturnType<typeof parseBookmarkUsage>>();
+  const usage = deferred<BookmarkUsage>();
   const catchUp = deferred<BrowserBookmarkNode[]>();
   const latestTree = [{ ...tree[0], title: "Latest root" }];
   api.readUsage.mockReturnValue(usage.promise);
@@ -308,7 +309,7 @@ it("publishes one complete startup snapshot after catching up with bookmark chan
       onChange();
       onChange();
       usage.resolve(
-        recordBookmarkUsage(parseBookmarkUsage(undefined), { id: "link" }, 0),
+        recordBookmarkUsage(usageStorage.parse(undefined), { id: "link" }, 0),
       );
     });
     expect(api.read).toHaveBeenCalledTimes(2);
@@ -353,7 +354,7 @@ it("preserves the ready snapshot when a later refresh fails", async () => {
 });
 
 it("ignores a disposed startup when its usage read finishes after a new startup", async () => {
-  const oldUsage = deferred<ReturnType<typeof parseBookmarkUsage>>();
+  const oldUsage = deferred<BookmarkUsage>();
   api.readUsage.mockReturnValueOnce(oldUsage.promise);
   const oldView = mountStartup();
   await act(async () => {});
@@ -364,7 +365,7 @@ it("ignores a disposed startup when its usage read finishes after a new startup"
   expect(newView.container.textContent).toBe("ready");
   await act(async () => {
     oldUsage.resolve(
-      recordBookmarkUsage(parseBookmarkUsage(undefined), { id: "link" }, 0),
+      recordBookmarkUsage(usageStorage.parse(undefined), { id: "link" }, 0),
     );
   });
   expect(useBookmarksStore.getState()).toBe(snapshot);

@@ -1,8 +1,7 @@
-import type { Storage } from "../storage/storage";
 import type { AppLocale } from "../i18n/locale";
 import type { BrowserBookmarkNode } from "../bookmarks/bookmark-tree";
 
-type StorageUnsubscribe = () => void;
+type Unsubscribe = () => void;
 
 export type Platform = {
   bookmarkUsage: {
@@ -12,7 +11,6 @@ export type Platform = {
   search: {
     browserSearch?: (text: string) => Promise<void>;
   };
-  storage: Storage;
   bookmarks: {
     read: () => Promise<BrowserBookmarkNode[]>;
     create: (bookmark: {
@@ -30,6 +28,6 @@ export type Platform = {
       destination: { parentId: string; index?: number },
     ) => Promise<BrowserBookmarkNode>;
     remove: (id: string) => Promise<void>;
-    subscribe: (onChange: () => void) => StorageUnsubscribe;
+    subscribe: (onChange: () => void) => Unsubscribe;
   };
 };

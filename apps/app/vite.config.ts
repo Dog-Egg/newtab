@@ -44,6 +44,7 @@ export default defineConfig(({ mode, command }) => {
   return {
     base: "./",
     define: {
+      __PLATFORM__: JSON.stringify(isExtension ? "extension" : "web"),
       __APP_VERSION__: JSON.stringify(appVersion.versionName),
     },
     publicDir: isExtension ? "public" : false,

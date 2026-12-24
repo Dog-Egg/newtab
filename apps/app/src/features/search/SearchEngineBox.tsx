@@ -8,6 +8,7 @@ import type { SearchEngine, UrlSearchEngine } from "./schema";
 import { useSearchEngineSettings } from "./use-search-engine-settings";
 import { useBookmarkNavigationStore } from "../launcher/bookmark-navigation-store";
 import { useBookmarksStore } from "../../bookmarks/store";
+import { activateBookmark } from "../../bookmarks/activate-bookmark";
 import {
   SearchEngineEditorDialog,
   DeleteSearchEngineDialog,
@@ -32,9 +33,6 @@ import {
 export function SearchEngineBox() {
   const { t } = useTranslation();
   const bookmarks = useBookmarksStore((state) => state.bookmarks);
-  const recordBookmarkClick = useBookmarksStore(
-    (state) => state.recordBookmarkClick,
-  );
   const revealBookmark = useBookmarkNavigationStore(
     (state) => state.revealBookmark,
   );
@@ -121,8 +119,7 @@ export function SearchEngineBox() {
 
   function openBookmarkSuggestion(suggestion: SearchSuggestionItem) {
     if (suggestion.type !== "bookmark") return;
-    recordBookmarkClick(suggestion.bookmark.id);
-    window.open(suggestion.bookmark.url, "_parent", "noreferrer");
+    void activateBookmark(suggestion.bookmark);
   }
 
   function locateBookmarkSuggestion(bookmarkId: string) {
@@ -286,8 +283,8 @@ export function SearchEngineBox() {
                   : null
               }
               onAccept={acceptSuggestion}
+              onActivateBookmark={activateBookmark}
               onLocateBookmark={locateBookmarkSuggestion}
-              onRecordBookmark={recordBookmarkClick}
             />
           ) : null}
         </div>

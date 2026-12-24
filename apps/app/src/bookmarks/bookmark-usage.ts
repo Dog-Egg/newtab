@@ -1,4 +1,4 @@
-import type { StorageItem } from "../storage/storage";
+import { storage } from "../storage/storage";
 import { STORAGE_KEYS } from "../storage/keys";
 import * as z from "zod/mini";
 import {
@@ -34,17 +34,13 @@ const bookmarkUsageSchema = z.catch(
   { version: 1, entries: {} },
 );
 
-export const usageStorage = {
+export const usageStorage = storage.define({
   key: STORAGE_KEYS.bookmarkUsage,
   storage: { extension: "local", web: "localStorage" },
-  schema: bookmarkUsageSchema,
-} satisfies StorageItem;
+  parse: bookmarkUsageSchema.parse,
+});
 
 export type BookmarkUsage = z.infer<typeof bookmarkUsageSchema>;
-
-export function parseBookmarkUsage(value: unknown): BookmarkUsage {
-  return bookmarkUsageSchema.parse(value);
-}
 
 export function recordBookmarkUsage(
   usage: BookmarkUsage,
@@ -85,15 +81,15 @@ export function reconcileBookmarkUsage(
     : { version: 1, entries };
 }
 
-export function updateBookmarkUsage(
-  stored: BookmarkUsage,
-  tree: BrowserBookmarkNode[],
+export async function updateBookmarkUsage(
+  readTree: () => BrowserBookmarkNode[] | Promise<BrowserBookmarkNode[]>,
   bookmarkId?: string,
-): BookmarkUsage {
-  const bookmarks = flattenBookmarkItems(tree);
-  const reconciled = reconcileBookmarkUsage(stored, bookmarks);
-  const bookmark = bookmarks.find((item) => item.id === bookmarkId);
-  return bookmark
-    ? recordBookmarkUsage(reconciled, bookmark, Date.now())
-    : reconciled;
+) {
+  await usageStorage.set(async (stored) => {
+    const bookmarks = flattenBookmarkItems(await readTree());
+    const reconciled = reconcileBookmarkUsage(stored, bookmarks);
+    const bookmark = bookmarks.find((item) => item.id === bookmarkId);
+    if (bookmark) return recordBookmarkUsage(reconciled, bookmark, Date.now());
+    if (reconciled !== stored) return reconciled;
+  });
 }

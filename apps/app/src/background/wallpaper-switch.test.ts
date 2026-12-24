@@ -1,3 +1,4 @@
+import { webStorage } from "@project/storage/adapters";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { pickPopularWallpaper } from "../features/wallpapers/gallery/api";
 import type { StoredWallpaper } from "../features/wallpapers/schema";
@@ -8,7 +9,7 @@ const storage = vi.hoisted(() => ({
   read: vi.fn(),
   write: vi.fn(),
 }));
-vi.mock("@platform", () => ({ platform: { storage } }));
+
 vi.mock("../features/wallpapers/gallery/api", () => ({
   pickPopularWallpaper: vi.fn(),
 }));
@@ -47,7 +48,10 @@ beforeEach(() => {
     overlayOpacity: 0.5,
     autoSwitch: { intervalMs, nextSwitchAt: 0 },
   };
-  storage.read.mockImplementation(async () => stored);
+  const area = webStorage("localStorage");
+  vi.spyOn(area, "read").mockImplementation(storage.read);
+  vi.spyOn(area, "write").mockImplementation(storage.write);
+  storage.read.mockImplementation(async () => ({ wallpapers: stored }));
   storage.write.mockImplementation(async (_, value) => {
     const previous = stored;
     stored = value;

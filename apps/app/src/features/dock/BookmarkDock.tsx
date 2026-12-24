@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useDockStore } from "./store";
 import { Dock } from "./Dock";
 import { useBookmarksStore } from "../../bookmarks/store";
+import { activateBookmark } from "../../bookmarks/activate-bookmark";
 import { rankBookmarks, recentBookmarks } from "./rank-bookmarks";
 
 export function BookmarkDock() {
@@ -14,16 +15,8 @@ export function BookmarkDock() {
       ? recentBookmarks(bookmarks, usage)
       : rankBookmarks(bookmarks, usage);
   }, [bookmarks, usage, mode]);
-  const recordBookmarkClick = useBookmarksStore(
-    (state) => state.recordBookmarkClick,
-  );
 
   if (mode === "off") return null;
 
-  return (
-    <Dock
-      items={topBookmarks}
-      onActivate={({ id }) => recordBookmarkClick(id)}
-    />
-  );
+  return <Dock items={topBookmarks} onActivate={activateBookmark} />;
 }

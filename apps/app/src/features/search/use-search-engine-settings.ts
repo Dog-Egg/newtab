@@ -37,12 +37,24 @@ export function useSearchEngineSettings() {
     engines.find((engine) => engine.id === settings.selectedEngineId) ??
     engines[0];
 
-  async function update(next: StoredSearchEngineSettings): Promise<boolean> {
+  async function update(
+    apply: (
+      current: StoredSearchEngineSettings,
+    ) => StoredSearchEngineSettings | undefined,
+  ): Promise<boolean> {
+    const next = apply(useSearchSettingsStore.getState());
+    if (!next) return false;
     useSearchSettingsStore.setState(next, true);
     setSaving(true);
     try {
-      await platform.storage.write(searchStorage, next);
-      return true;
+      const saved = await searchStorage.set((current) => {
+        const result = apply(current);
+        // 其他页面可能已经删除了备用引擎，取消本次删除并恢复最新配置。
+        if (!result && useSearchSettingsStore.getState() === next)
+          useSearchSettingsStore.setState(current, true);
+        return result;
+      });
+      return saved !== undefined;
     } catch (error) {
       console.error("Failed to save search engine settings", error);
       toast.error(t("search.saveFailed"));
@@ -53,62 +65,68 @@ export function useSearchEngineSettings() {
   }
 
   function select(engineId: string) {
-    return update({
-      ...useSearchSettingsStore.getState(),
-      selectedEngineId: engineId,
-    });
+    return update((current) => ({ ...current, selectedEngineId: engineId }));
   }
 
   function save(draft: CustomEngineDraft, engineId: string) {
-    const previous = useSearchSettingsStore.getState();
-    const customEngines = previous.customEngines ?? [];
     const entry = { id: engineId, ...draft };
-    return update({
-      ...previous,
-      hiddenDefaultEngineIds: previous.hiddenDefaultEngineIds?.filter(
-        (id) => id !== engineId,
-      ),
-      customEngines: customEngines.some((engine) => engine.id === engineId)
-        ? customEngines.map((engine) =>
-            engine.id === engineId ? entry : engine,
-          )
-        : [...customEngines, entry],
+    return update((current) => {
+      const customEngines = current.customEngines ?? [];
+      return {
+        ...current,
+        hiddenDefaultEngineIds: current.hiddenDefaultEngineIds?.filter(
+          (id) => id !== engineId,
+        ),
+        customEngines: customEngines.some((engine) => engine.id === engineId)
+          ? customEngines.map((engine) =>
+              engine.id === engineId ? entry : engine,
+            )
+          : [...customEngines, entry],
+      };
     });
   }
 
   function add(draft: CustomEngineDraft, engineId: string) {
-    const previous = useSearchSettingsStore.getState();
-    return update({
-      ...previous,
+    return update((current) => ({
+      ...current,
       selectedEngineId: engineId,
       customEngines: [
-        ...(previous.customEngines ?? []).filter(
+        ...(current.customEngines ?? []).filter(
           (engine) => engine.id !== engineId,
         ),
         { id: engineId, ...draft },
       ],
-    });
+    }));
   }
 
   function remove(engine: UrlSearchEngine) {
-    const fallback = engines.find((candidate) => candidate.id !== engine.id);
-    if (!fallback) return Promise.resolve(false);
-    const previous = useSearchSettingsStore.getState();
     const isPreset = PRESET_SEARCH_ENGINES.some(
       (preset) => preset.id === engine.id,
     );
-    return update({
-      ...previous,
-      selectedEngineId:
-        selectedEngine.id === engine.id
-          ? fallback.id
-          : previous.selectedEngineId,
-      hiddenDefaultEngineIds: isPreset
-        ? [...new Set([...(previous.hiddenDefaultEngineIds ?? []), engine.id])]
-        : previous.hiddenDefaultEngineIds,
-      customEngines: previous.customEngines?.filter(
-        (entry) => entry.id !== engine.id,
-      ),
+    return update((current) => {
+      const available = getAvailableSearchEngines(
+        current,
+        !!platform.search.browserSearch,
+      );
+      const fallback = available.find(
+        (candidate) => candidate.id !== engine.id,
+      );
+      if (!fallback) return;
+      const selected =
+        available.find(
+          (candidate) => candidate.id === current.selectedEngineId,
+        ) ?? available[0];
+      return {
+        ...current,
+        selectedEngineId:
+          selected.id === engine.id ? fallback.id : current.selectedEngineId,
+        hiddenDefaultEngineIds: isPreset
+          ? [...new Set([...(current.hiddenDefaultEngineIds ?? []), engine.id])]
+          : current.hiddenDefaultEngineIds,
+        customEngines: current.customEngines?.filter(
+          (entry) => entry.id !== engine.id,
+        ),
+      };
     });
   }
 

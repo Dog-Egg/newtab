@@ -9,7 +9,6 @@ import {
 } from "../../features/search/schema";
 import { searchStorage } from "../../features/search/storage";
 import type { AppLocale } from "../../i18n/locale";
-import { chromeStorage } from "../../platform/chrome-storage";
 import { createContextMenuItem } from "./chrome";
 
 const menuLabels = {
@@ -53,7 +52,7 @@ export async function createSelectedTextSearchMenu(
 }
 
 async function searchSelectedText(engineId: string, selectionText: string) {
-  const settings = await chromeStorage.read(searchStorage);
+  const settings = await searchStorage.get();
   const engine = getAvailableSearchEngines(settings).find(
     (candidate) => candidate.id === engineId,
   );

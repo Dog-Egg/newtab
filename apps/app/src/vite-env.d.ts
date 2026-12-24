@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 
+declare const __PLATFORM__: "web" | "extension";
 declare const __APP_VERSION__: string;
 
 interface ImportMetaEnv {

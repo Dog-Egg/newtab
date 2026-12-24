@@ -1,3 +1,4 @@
+import type { activateBookmark } from "../../bookmarks/activate-bookmark";
 import { Popover } from "@base-ui/react/popover";
 import clsx from "clsx";
 import { LocateFixed, Search } from "lucide-react";
@@ -82,14 +83,14 @@ export function SearchSuggestion({
   activeSuggestionKey,
   onAccept,
   onLocateBookmark,
-  onRecordBookmark,
+  onActivateBookmark,
 }: {
   anchorElement: HTMLDivElement | null;
   suggestions: SearchSuggestionItem[];
   activeSuggestionKey: string | null;
   onAccept: (suggestion: SearchSuggestionItem) => void;
+  onActivateBookmark: typeof activateBookmark;
   onLocateBookmark: (bookmarkId: string) => void;
-  onRecordBookmark: (bookmarkId: string) => void;
 }) {
   const { t } = useTranslation();
   const activeItemRef = useRef<HTMLElement>(null);
@@ -233,11 +234,11 @@ export function SearchSuggestion({
                     rel="noreferrer"
                     onClick={(event) => {
                       if (!event.defaultPrevented && event.button === 0)
-                        onRecordBookmark(suggestion.bookmark.id);
+                        void onActivateBookmark(suggestion.bookmark, event);
                     }}
                     onAuxClick={(event) => {
                       if (!event.defaultPrevented && event.button === 1)
-                        onRecordBookmark(suggestion.bookmark.id);
+                        void onActivateBookmark(suggestion.bookmark, event);
                     }}
                   >
                     {content}

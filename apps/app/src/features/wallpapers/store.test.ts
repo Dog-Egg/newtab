@@ -1,3 +1,4 @@
+import { webStorage } from "@project/storage/adapters";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { pickPopularWallpaper } from "./gallery/api";
 import { preloadWallpaper } from "./preload-wallpaper";
@@ -6,12 +7,10 @@ import { canNavigateHistory, createWallpapersStore } from "./store";
 import { createTestLockManager } from "./test-lock-manager";
 
 const storage = vi.hoisted(() => ({
-  platform: "extension",
   read: vi.fn(),
   write: vi.fn(),
 }));
 
-vi.mock("@platform", () => ({ platform: { storage } }));
 vi.mock("./gallery/api", () => ({ pickPopularWallpaper: vi.fn() }));
 vi.mock("./preload-wallpaper", () => ({
   DEFAULT_WALLPAPER_URL: "https://example.com/default.jpg",
@@ -28,6 +27,7 @@ let locks: ReturnType<typeof createTestLockManager>;
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.stubGlobal("__PLATFORM__", "extension");
   vi.spyOn(Date, "now").mockReturnValue(now);
   locks = createTestLockManager();
   vi.stubGlobal("navigator", { locks });
@@ -36,7 +36,10 @@ beforeEach(() => {
     overlayOpacity: DEFAULT_OVERLAY_OPACITY,
     autoSwitch: { intervalMs, nextSwitchAt: now },
   };
-  storage.read.mockImplementation(async () => stored);
+  const area = webStorage("localStorage");
+  vi.spyOn(area, "read").mockImplementation(storage.read);
+  vi.spyOn(area, "write").mockImplementation(storage.write);
+  storage.read.mockImplementation(async () => ({ wallpapers: stored }));
   storage.write.mockImplementation(async (_key, value: StoredWallpaper) => {
     stored = value;
   });
@@ -168,11 +171,11 @@ it("reports the random request failure and rethrows the original error", async (
 
 it("does not reschedule when editing the overlay", async () => {
   const tab = createWallpapersStore(stored);
-  tab.getState().setOverlayOpacity(0.6);
-  tab.getState().setOverlayOpacity(0.7);
-  await locks.request("wallpapers", () => {
-    expect(storage.write).toHaveBeenCalledOnce();
-    expect(stored.overlayOpacity).toBe(0.7);
-    expect(stored.autoSwitch?.nextSwitchAt).toBe(now);
-  });
+  await Promise.all([
+    tab.getState().setOverlayOpacity(0.6),
+    tab.getState().setOverlayOpacity(0.7),
+  ]);
+  expect(storage.write).toHaveBeenCalledOnce();
+  expect(stored.overlayOpacity).toBe(0.7);
+  expect(stored.autoSwitch?.nextSwitchAt).toBe(now);
 });

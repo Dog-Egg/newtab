@@ -5,6 +5,7 @@ import {
   scheduleNext,
   updateStoredWallpaper,
   wallpaperStorage,
+  wallpaperArea,
 } from "../features/wallpapers/storage";
 
 const alarmName = "wallpaper-switch";
@@ -50,9 +51,9 @@ async function restoreOrSwitch() {
 export function registerWallpaperSwitch() {
   chrome.storage.onChanged.addListener((changes, area) => {
     const change = changes[wallpaperStorage.key];
-    if (area !== wallpaperStorage.storage.extension || !change) return;
-    const before = wallpaperStorage.schema.parse(change.oldValue).autoSwitch;
-    const after = wallpaperStorage.schema.parse(change.newValue).autoSwitch;
+    if (area !== wallpaperArea || !change) return;
+    const before = wallpaperStorage.parse(change.oldValue).autoSwitch;
+    const after = wallpaperStorage.parse(change.newValue).autoSwitch;
     if (
       before?.intervalMs !== after?.intervalMs ||
       before?.nextSwitchAt !== after?.nextSwitchAt

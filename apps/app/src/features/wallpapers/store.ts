@@ -1,4 +1,3 @@
-import { platform } from "@platform";
 import { create } from "zustand";
 import { pickPopularWallpaper } from "./gallery/api";
 import {
@@ -74,7 +73,7 @@ function wallpaperSnapshot({ autoSwitch, ...wallpaper }: StoredWallpaper) {
 }
 
 export function createWallpapersStore(
-  initial = wallpaperStorage.schema.parse(undefined),
+  initial = wallpaperStorage.parse(undefined),
 ) {
   let randomRequest: AbortController | undefined;
   let syncedUrl = initial.url;
@@ -215,7 +214,7 @@ export function createWallpapersStore(
       return {
         url,
         autoSwitch:
-          platform.storage.platform === "extension"
+          __PLATFORM__ === "extension"
             ? scheduleNext(stored.autoSwitch?.intervalMs)
             : stored.autoSwitch,
       };

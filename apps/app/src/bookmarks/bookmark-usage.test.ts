@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  parseBookmarkUsage,
+  usageStorage,
   reconcileBookmarkUsage,
   recordBookmarkUsage,
 } from "./bookmark-usage";
@@ -17,7 +17,7 @@ const bookmark = (id: string): BrowserBookmarkItem => ({
 describe("bookmark usage", () => {
   it("adds every click after decaying prior contributions by a seven day half-life", () => {
     let usage = recordBookmarkUsage(
-      parseBookmarkUsage(undefined),
+      usageStorage.parse(undefined),
       bookmark("a"),
       week,
     );
@@ -33,7 +33,7 @@ describe("bookmark usage", () => {
     const original = bookmark("a");
     const duplicate = { ...original, id: "b" };
     const usage = recordBookmarkUsage(
-      parseBookmarkUsage(undefined),
+      usageStorage.parse(undefined),
       original,
       week,
     );
@@ -49,7 +49,7 @@ describe("bookmark usage", () => {
 
   it("handles clock rollback without increasing old contributions", () => {
     let usage = recordBookmarkUsage(
-      parseBookmarkUsage(undefined),
+      usageStorage.parse(undefined),
       bookmark("a"),
       week,
     );
@@ -65,9 +65,9 @@ describe("bookmark usage", () => {
       { version: 1 },
       { version: 1, entries: [] },
     ])
-      expect(parseBookmarkUsage(value).entries).toEqual({});
+      expect(usageStorage.parse(value).entries).toEqual({});
     expect(
-      parseBookmarkUsage({
+      usageStorage.parse({
         version: 1,
         entries: {
           a: { score: 2, lastUpdated: 123, extra: "discarded" },

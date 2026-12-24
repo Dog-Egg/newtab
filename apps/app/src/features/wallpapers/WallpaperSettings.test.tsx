@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { platform } from "@platform";
+import { webStorage } from "@project/storage/adapters";
 import {
   act,
   cleanup,
@@ -25,28 +25,7 @@ const secondUrl = "https://example.com/second.jpg";
 const pageCountKey = "wallhaven.toplist.1w.page-count";
 let locks: ReturnType<typeof createTestLockManager>;
 
-vi.mock("@platform", () => ({
-  platform: {
-    storage: {
-      platform: "extension",
-      read: async ({
-        key,
-        schema,
-      }: {
-        key: string;
-        schema: { parse(value: unknown): unknown };
-      }) =>
-        schema.parse(
-          key === "wallpapers" ? storage.wallpaper : pageCountCache.get(key),
-        ),
-      write: async ({ key }: { key: string }, value: unknown) => {
-        if (key === "wallpapers") storage.wallpaper = value as StoredWallpaper;
-        else pageCountCache.set(key, value);
-      },
-      subscribe: () => {},
-    },
-  },
-}));
+const area = webStorage("localStorage");
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
@@ -68,6 +47,13 @@ beforeEach(() => {
     configurable: true,
     value: locks,
   });
+  vi.spyOn(area, "read").mockImplementation(async ([key]) => ({
+    [key]: key === "wallpapers" ? storage.wallpaper : pageCountCache.get(key),
+  }));
+  vi.spyOn(area, "write").mockImplementation(async (key, value) => {
+    if (key === "wallpapers") storage.wallpaper = value as StoredWallpaper;
+    else pageCountCache.set(key, value);
+  });
   pageCountCache.clear();
   images.length = 0;
   vi.stubGlobal("Image", function () {
@@ -79,7 +65,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   cleanup();
-  await locks.request("wallpapers", () => {});
+  await locks.idle();
   storage.wallpaper = undefined;
   useWallpapersStore.setState(useWallpapersStore.getInitialState());
   vi.unstubAllGlobals();
@@ -107,18 +93,12 @@ function wallpaper(id: string) {
 }
 
 it("hides automatic switching on web and keeps manual selection", async () => {
-  const previous = platform.storage.platform;
-  platform.storage.platform = "web";
-  try {
-    render(<Settings />);
-    clickButton("settings.wallpaper");
-    expect(screen.queryByText("settings.wallpaperAutoSwitch.label")).toBeNull();
-    submitUrl("https://example.com/web.jpg");
-    await act(async () => fireEvent.load(images[0]));
-    expect(storage.wallpaper?.url).toBe("https://example.com/web.jpg");
-  } finally {
-    platform.storage.platform = previous;
-  }
+  render(<Settings />);
+  clickButton("settings.wallpaper");
+  expect(screen.queryByText("settings.wallpaperAutoSwitch.label")).toBeNull();
+  submitUrl("https://example.com/web.jpg");
+  await act(async () => fireEvent.load(images[0]));
+  expect(storage.wallpaper?.url).toBe("https://example.com/web.jpg");
 });
 
 it("falls back to the default on first load without overwriting storage", async () => {
@@ -133,6 +113,7 @@ it("falls back to the default on first load without overwriting storage", async 
 });
 
 it("offers only off and fixed presets from one hour to seven days", async () => {
+  vi.stubGlobal("__PLATFORM__", "extension");
   render(<Settings />);
   clickButton("settings.wallpaper");
   const select = screen.getByRole<HTMLSelectElement>("combobox", {
@@ -174,7 +155,7 @@ it("picks from a later popular page and reuses the total after a remount", async
 
   useWallpapersStore.getState().applyImage(currentUrl, "gallery");
   await act(async () => fireEvent.load(images[0]));
-  const writeStorage = vi.spyOn(platform.storage, "write");
+  const writeStorage = vi.mocked(area.write);
 
   const { unmount } = render(<RandomWallpaperButton />);
   const button = screen.getByRole<HTMLButtonElement>("button", {
@@ -197,7 +178,7 @@ it("picks from a later popular page and reuses the total after a remount", async
   });
   expect(requestedPages(fetchMock.mock.calls)).toEqual(["1", "3"]);
   expect(
-    writeStorage.mock.calls.filter(([item]) => item.key === pageCountKey),
+    writeStorage.mock.calls.filter(([key]) => key === pageCountKey),
   ).toHaveLength(1);
   expect(button.disabled).toBe(true);
   expect(storage.wallpaper?.url).toBe(currentUrl);

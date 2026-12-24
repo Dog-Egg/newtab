@@ -4,6 +4,7 @@ export function createTestLockManager() {
   const pending = new Map<string, Promise<void>>();
 
   return {
+    idle: () => Promise.all(pending.values()),
     request<T>(
       name: string,
       options: { ifAvailable: true } | TestLockCallback<T>,

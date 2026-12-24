@@ -1,26 +1,26 @@
-import { usageStorage, updateBookmarkUsage } from "./bookmark-usage";
-import { webLocalStorage, webSessionStorage } from "../platform/web-storage";
+import { updateBookmarkUsage } from "./bookmark-usage";
+import { defineStorage, webStorage } from "@project/storage/adapters";
+import { subscribeMany } from "@project/storage";
 import { STORAGE_KEYS } from "../storage/keys";
 import i18n from "../i18n";
 import type { Platform } from "../platform/types";
-import type { BrowserBookmarkNode } from "./bookmark-tree";
+import { findBookmarkPath, type BrowserBookmarkNode } from "./bookmark-tree";
 import { browserBookmarkTreeSchema } from "./schema";
 import {
   createWebDefaultBookmarkTree,
   localizeWebDefaultBookmarkTree,
 } from "./web-default-bookmarks";
 
-function readStoredWebBookmarks() {
-  const tree = browserBookmarkTreeSchema.parse(
-    webSessionStorage.read(STORAGE_KEYS.webBookmarks),
-  );
+const webBookmarksStorage = defineStorage({
+  adapter: webStorage("sessionStorage"),
+  key: STORAGE_KEYS.webBookmarks,
+  parse: browserBookmarkTreeSchema.parse,
+});
+
+function localizeTree(tree: BrowserBookmarkNode[]) {
   return tree.length > 0
     ? localizeWebDefaultBookmarkTree(tree)
     : createWebDefaultBookmarkTree();
-}
-
-function saveStoredWebBookmarks(tree: BrowserBookmarkNode[]) {
-  webSessionStorage.write(STORAGE_KEYS.webBookmarks, tree);
 }
 
 function mapTree(
@@ -78,37 +78,27 @@ function removeFromTree(
   return { tree, removed };
 }
 
-function findNode(
-  nodes: BrowserBookmarkNode[],
+async function saveBookmark(
   id: string,
-): BrowserBookmarkNode | null {
-  for (const node of nodes) {
-    if (node.id === id) return node;
-    if (node.type === "folder") {
-      const child = findNode(node.children, id);
-      if (child) return child;
-    }
-  }
-  return null;
-}
-
-function updateUsage(tree: BrowserBookmarkNode[], bookmarkId?: string) {
-  const stored = usageStorage.schema.parse(
-    webLocalStorage.read(usageStorage.key),
-  );
-  const next = updateBookmarkUsage(stored, tree, bookmarkId);
-  if (next !== stored) webLocalStorage.write(usageStorage.key, next);
+  edit: (tree: BrowserBookmarkNode[]) => BrowserBookmarkNode[],
+) {
+  const saved = await webBookmarksStorage.set((stored) => {
+    const next = edit(localizeTree(stored));
+    // 目标目录失效时，不能把移除了原节点的书签树写回。
+    return findBookmarkPath(next, id) ? next : undefined;
+  });
+  const node = saved && findBookmarkPath(saved, id)?.at(-1);
+  if (!node) throw new Error(`Web bookmark not found: ${id}`);
+  return node;
 }
 
 export const webBookmarkUsage: Platform["bookmarkUsage"] = {
-  async record(bookmarkId) {
-    updateUsage(readStoredWebBookmarks(), bookmarkId);
-  },
+  record: (bookmarkId) => updateBookmarkUsage(webBookmarks.read, bookmarkId),
 };
 
 export const webBookmarks: Platform["bookmarks"] = {
-  read: async () => readStoredWebBookmarks(),
-  create: async ({ parentId, title, url, index }) => {
+  read: async () => localizeTree(await webBookmarksStorage.get()),
+  create: ({ parentId, title, url, index }) => {
     const node: BrowserBookmarkNode =
       typeof url === "string"
         ? {
@@ -127,40 +117,30 @@ export const webBookmarks: Platform["bookmarks"] = {
             index,
             children: [],
           };
-    saveStoredWebBookmarks(
-      insertIntoFolder(readStoredWebBookmarks(), parentId, node, index),
+    return saveBookmark(node.id, (tree) =>
+      insertIntoFolder(tree, parentId, node, index),
     );
-    return node;
   },
-  update: async (id, changes) => {
-    const tree = readStoredWebBookmarks();
-    const current = findNode(tree, id);
-    if (!current) throw new Error(`Web bookmark not found: ${id}`);
-    const updated = { ...current, ...changes } as BrowserBookmarkNode;
-    saveStoredWebBookmarks(
-      mapTree(tree, (node) => (node.id === id ? updated : node)),
-    );
-    return updated;
-  },
-  move: async (id, { parentId, index }) => {
-    const result = removeFromTree(readStoredWebBookmarks(), id);
-    if (!result.removed) throw new Error(`Web bookmark not found: ${id}`);
-    const moved = { ...result.removed, parentId, index };
-    saveStoredWebBookmarks(
-      insertIntoFolder(result.tree, parentId, moved, index),
-    );
-    return moved;
-  },
+  update: (id, changes) =>
+    saveBookmark(id, (tree) =>
+      mapTree(tree, (node) =>
+        node.id === id ? { ...node, ...changes } : node,
+      ),
+    ),
+  move: (id, { parentId, index }) =>
+    saveBookmark(id, (tree) => {
+      const { tree: remaining, removed } = removeFromTree(tree, id);
+      if (!removed) throw new Error(`Web bookmark not found: ${id}`);
+      return insertIntoFolder(remaining, parentId, removed, index);
+    }),
   remove: async (id) => {
-    const { tree } = removeFromTree(readStoredWebBookmarks(), id);
-    saveStoredWebBookmarks(tree);
-    updateUsage(tree);
+    const tree = await webBookmarksStorage.set(
+      (stored) => removeFromTree(localizeTree(stored), id).tree,
+    );
+    if (tree) await updateBookmarkUsage(() => tree);
   },
   subscribe: (onChange) => {
-    const unsubscribe = webSessionStorage.subscribe(
-      STORAGE_KEYS.webBookmarks,
-      onChange,
-    );
+    const unsubscribe = subscribeMany([webBookmarksStorage], onChange);
     i18n.on("languageChanged", onChange);
     return () => {
       i18n.off("languageChanged", onChange);

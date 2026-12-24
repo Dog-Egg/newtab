@@ -8,10 +8,12 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { webStorage } from "@project/storage/adapters";
+import { searchStorage } from "./storage";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSearchSettingsStore } from "./use-search-engine-settings";
 import { SearchEngineBox } from "./SearchEngineBox";
-import { STORAGE_KEYS } from "../../storage/keys";
+
 import { MainDialogPortal } from "../../components/Dialog";
 import type { StoredSearchEngineSettings } from "./schema";
 import type { BrowserBookmarkItem } from "../../bookmarks/bookmark-tree";
@@ -26,15 +28,12 @@ const { search, storage, errorToast, bookmarkState } = vi.hoisted(() => ({
       (() => Promise<void>) | undefined,
   },
   storage: {
-    write:
-      vi.fn<
-        (key: string, settings: StoredSearchEngineSettings) => Promise<void>
-      >(),
+    write: vi.fn<(settings: StoredSearchEngineSettings) => Promise<void>>(),
   },
   errorToast: vi.fn(),
 }));
 vi.mock("@platform", () => ({
-  platform: { search, storage },
+  platform: { search },
 }));
 vi.mock("sonner", () => ({ toast: { error: errorToast } }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: translate }) }));
@@ -42,8 +41,11 @@ function translate(key: string, values?: { name?: string }) {
   return values?.name ? `${key} ${values.name}` : key;
 }
 vi.mock("../../bookmarks/store", () => ({
-  useBookmarksStore: (selector: (state: typeof bookmarkState) => unknown) =>
-    selector(bookmarkState),
+  useBookmarksStore: Object.assign(
+    (selector: (state: typeof bookmarkState) => unknown) =>
+      selector(bookmarkState),
+    { getState: () => bookmarkState },
+  ),
 }));
 vi.mock("../launcher/bookmark-navigation-store", () => ({
   useBookmarkNavigationStore: (
@@ -60,6 +62,12 @@ beforeEach(() => {
   search.browserSearch = vi.fn().mockResolvedValue(undefined);
   useSearchSettingsStore.setState({}, true);
   storage.write.mockResolvedValue(undefined);
+  const area = webStorage("sessionStorage");
+  const write = area.write;
+  vi.spyOn(area, "write").mockImplementation(async (key, value) => {
+    await storage.write(searchStorage.parse(value));
+    await write(key, value);
+  });
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.stubGlobal(
     "ResizeObserver",
@@ -74,11 +82,16 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  sessionStorage.removeItem(searchStorage.key);
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
 function mount() {
+  sessionStorage.setItem(
+    searchStorage.key,
+    JSON.stringify(useSearchSettingsStore.getState()),
+  );
   return render(
     <>
       <MainDialogPortal />
@@ -163,11 +176,21 @@ describe("search engine interaction", () => {
     const input = screen.getByRole("textbox");
     fireEvent.change(input, { target: { value: "github" } });
     const link = await screen.findByRole("link", { name: /GitHub/ });
-    // Keep the test document in place after the normal link event.
-    document.addEventListener("click", (event) => event.preventDefault(), {
-      once: true,
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve;
     });
-    fireEvent.click(link);
+    bookmarkState.recordBookmarkClick.mockReturnValueOnce(pending);
+    expect(fireEvent.click(link)).toBe(false);
+    expect(window.open).not.toHaveBeenCalled();
+    finish();
+    await pending;
+    expect(window.open).toHaveBeenCalledExactlyOnceWith(
+      "https://github.com/",
+      "_parent",
+      "noreferrer",
+    );
+    vi.mocked(window.open).mockClear();
     fireEvent(link, new MouseEvent("auxclick", { button: 1, bubbles: true }));
     fireEvent(link, new MouseEvent("auxclick", { button: 2, bubbles: true }));
     expect(bookmarkState.recordBookmarkClick.mock.calls).toEqual([
@@ -177,6 +200,8 @@ describe("search engine interaction", () => {
     fireEvent.keyDown(input, { key: "Tab" });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(bookmarkState.recordBookmarkClick).toHaveBeenCalledTimes(3);
+    expect(window.open).not.toHaveBeenCalled();
+    await Promise.resolve();
     expect(window.open).toHaveBeenCalledWith(
       "https://github.com/",
       "_parent",
@@ -207,13 +232,76 @@ describe("search engine interaction", () => {
     await openSelector();
     fireEvent.click(screen.getByRole("button", { name: "Bing" }));
     await waitFor(() =>
+      expect(storage.write).toHaveBeenCalledWith({
+        selectedEngineId: "bing",
+      }),
+    );
+  });
+
+  it("keeps engines added by another tab when selecting an engine", async () => {
+    mount();
+    await ready();
+    await openSelector();
+    const custom = {
+      id: "other",
+      name: "Other",
+      urlFormat: "https://example.com/?q=%s",
+    };
+    sessionStorage.setItem(
+      searchStorage.key,
+      JSON.stringify({ customEngines: [custom] }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Bing" }));
+    await waitFor(() =>
+      expect(storage.write).toHaveBeenCalledWith({
+        selectedEngineId: "bing",
+        customEngines: [custom],
+      }),
+    );
+  });
+
+  it("preserves a newer selection when deleting the locally selected engine", async () => {
+    useSearchSettingsStore.setState({ selectedEngineId: "google" });
+    mount();
+    await ready();
+    await actions("Google", "delete");
+    const dialog = await screen.findByRole("dialog");
+    sessionStorage.setItem(
+      searchStorage.key,
+      JSON.stringify({ selectedEngineId: "bing" }),
+    );
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "common.delete" }),
+    );
+    await waitFor(() =>
       expect(storage.write).toHaveBeenCalledWith(
-        expect.objectContaining({ key: STORAGE_KEYS.searchEngineSettings }),
-        {
+        expect.objectContaining({
           selectedEngineId: "bing",
-        },
+          hiddenDefaultEngineIds: ["google"],
+        }),
       ),
     );
+  });
+
+  it("skips deletion when the last fallback disappeared before the write", async () => {
+    search.browserSearch = undefined;
+    useSearchSettingsStore.setState({ selectedEngineId: "google" });
+    mount();
+    await ready();
+    await actions("Google", "delete");
+    const dialog = await screen.findByRole("dialog");
+    const latest = {
+      selectedEngineId: "google",
+      hiddenDefaultEngineIds: ["bing"],
+    };
+    sessionStorage.setItem(searchStorage.key, JSON.stringify(latest));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "common.delete" }),
+    );
+    await waitFor(() =>
+      expect(useSearchSettingsStore.getState()).toEqual(latest),
+    );
+    expect(storage.write).not.toHaveBeenCalled();
   });
 
   it("keeps web presets and custom engines without browser default", async () => {
@@ -314,13 +402,10 @@ describe("search engine interaction", () => {
       within(dialog).getByRole("button", { name: "common.save" }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(storage.write).toHaveBeenCalledWith(
-      expect.objectContaining({ key: STORAGE_KEYS.searchEngineSettings }),
-      {
-        selectedEngineId: "legacy",
-        customEngines: [{ ...legacy, urlFormat: "https://example.com/?q=%s" }],
-      },
-    );
+    expect(storage.write).toHaveBeenCalledWith({
+      selectedEngineId: "legacy",
+      customEngines: [{ ...legacy, urlFormat: "https://example.com/?q=%s" }],
+    });
   });
 
   it("adds a custom engine, keeps the draft after failure and prevents duplicate saves", async () => {
@@ -351,11 +436,11 @@ describe("search engine interaction", () => {
     const button = within(dialog).getByRole("button", { name: "common.save" });
     fireEvent.click(button);
     fireEvent.click(button);
-    expect(storage.write).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(storage.write).toHaveBeenCalledTimes(2));
     expect((button as HTMLButtonElement).disabled).toBe(true);
     await act(async () => resolve());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    const [, saved] = storage.write.mock.calls[1];
+    const [saved] = storage.write.mock.calls[1];
     expect(saved.customEngines).toHaveLength(1);
     expect(saved.customEngines?.[0]).not.toHaveProperty("kind");
   });
@@ -379,14 +464,11 @@ describe("search engine interaction", () => {
       within(dialog).getByRole("button", { name: "common.delete" }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(storage.write).toHaveBeenLastCalledWith(
-      expect.objectContaining({ key: STORAGE_KEYS.searchEngineSettings }),
-      {
-        selectedEngineId: "_default_",
-        hiddenDefaultEngineIds: ["google"],
-        customEngines: [],
-      },
-    );
+    expect(storage.write).toHaveBeenLastCalledWith({
+      selectedEngineId: "_default_",
+      hiddenDefaultEngineIds: ["google"],
+      customEngines: [],
+    });
   });
   it("keeps legacy entries when saving another selection and reports a failed selection save", async () => {
     const legacy = { id: "legacy", name: "Legacy", urlFormat: "invalid" };
@@ -399,13 +481,10 @@ describe("search engine interaction", () => {
     await waitFor(() =>
       expect(errorToast).toHaveBeenCalledWith("search.saveFailed"),
     );
-    expect(storage.write).toHaveBeenCalledWith(
-      expect.objectContaining({ key: STORAGE_KEYS.searchEngineSettings }),
-      {
-        selectedEngineId: "bing",
-        customEngines: [legacy],
-      },
-    );
+    expect(storage.write).toHaveBeenCalledWith({
+      selectedEngineId: "bing",
+      customEngines: [legacy],
+    });
     expect(
       screen.getByRole("button", { name: "search.selectEngine Bing" }),
     ).toBeTruthy();
@@ -452,19 +531,16 @@ describe("search engine interaction", () => {
       within(dialog).getByRole("button", { name: "common.save" }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(storage.write).toHaveBeenLastCalledWith(
-      expect.objectContaining({ key: STORAGE_KEYS.searchEngineSettings }),
-      {
-        hiddenDefaultEngineIds: ["bing"],
-        customEngines: [
-          {
-            id: "google",
-            name: "Images",
-            urlFormat: "https://example.com/images?q=%s",
-          },
-        ],
-      },
-    );
+    expect(storage.write).toHaveBeenLastCalledWith({
+      hiddenDefaultEngineIds: ["bing"],
+      customEngines: [
+        {
+          id: "google",
+          name: "Images",
+          urlFormat: "https://example.com/images?q=%s",
+        },
+      ],
+    });
     expect(
       screen.getByRole("button", { name: "search.selectEngine Images" }),
     ).toBeTruthy();
@@ -492,13 +568,10 @@ describe("search engine interaction", () => {
       within(dialog).getByRole("button", { name: "common.delete" }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(storage.write).toHaveBeenLastCalledWith(
-      expect.objectContaining({ key: STORAGE_KEYS.searchEngineSettings }),
-      {
-        selectedEngineId: "google",
-        customEngines: [],
-        hiddenDefaultEngineIds: undefined,
-      },
-    );
+    expect(storage.write).toHaveBeenLastCalledWith({
+      selectedEngineId: "google",
+      customEngines: [],
+      hiddenDefaultEngineIds: undefined,
+    });
   });
 });

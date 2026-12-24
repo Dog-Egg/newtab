@@ -1,7 +1,6 @@
-import { platform } from "@platform";
 import * as z from "zod/mini";
 import { create } from "zustand";
-import type { StorageItem } from "../../storage/storage";
+import { storage } from "../../storage/storage";
 import { STORAGE_KEYS } from "../../storage/keys";
 
 export const dockModes = ["frequent", "recent", "off"] as const;
@@ -10,11 +9,11 @@ export type DockMode = (typeof dockModes)[number];
 const schema = z.catch(z.object({ mode: z.enum(dockModes) }), {
   mode: "frequent",
 });
-export const dockStorage = {
+export const dockStorage = storage.define({
   key: STORAGE_KEYS.dockSettings,
   storage: { extension: "local", web: "sessionStorage" },
-  schema,
-} satisfies StorageItem;
+  parse: schema.parse,
+});
 
 export const useDockStore = create<{
   mode: DockMode;
@@ -23,10 +22,8 @@ export const useDockStore = create<{
   ...schema.parse(undefined),
   setMode: (mode) => {
     set({ mode });
-    void platform.storage
-      .write(dockStorage, { mode })
-      .catch((error: unknown) => {
-        console.error("Failed to save dock settings", error);
-      });
+    void dockStorage.set({ mode }).catch((error: unknown) => {
+      console.error("Failed to save dock settings", error);
+    });
   },
 }));

@@ -67,8 +67,7 @@ it("restores engine preferences, searches with the selected engine and saves edi
     },
   });
   const { platform } = await import("./web");
-  const { read, write } = platform.storage;
-  const restored = await read(searchStorage);
+  const restored = await searchStorage.get();
   expect(restored).toEqual(settings);
   const engines = getAvailableSearchEngines(restored, false);
   expect(engines.map((engine) => engine.id)).toEqual(["google", "custom"]);
@@ -82,11 +81,59 @@ it("restores engine preferences, searches with the selected engine and saves edi
     "_parent",
     "noreferrer",
   );
-  await write(searchStorage, {
+  await searchStorage.set({
     ...restored,
     selectedEngineId: "google",
   });
-  expect((await read(searchStorage)).selectedEngineId).toBe("google");
+  expect((await searchStorage.get()).selectedEngineId).toBe("google");
+});
+
+it("returns saved Web bookmark positions and preserves the tree when an edit fails", async () => {
+  const item = {
+    type: "item",
+    id: "a",
+    title: "A",
+    url: "https://example.com/",
+  };
+  const tree = [
+    {
+      type: "folder",
+      id: "root",
+      title: "Root",
+      children: [
+        item,
+        { type: "folder", id: "dest", title: "Dest", children: [] },
+      ],
+    },
+  ];
+  const values = new Map([["web-bookmarks", JSON.stringify(tree)]]);
+  const setItem = vi.fn((key: string, value: string) => values.set(key, value));
+  vi.stubGlobal("window", {
+    location: { search: "" },
+    sessionStorage: {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem,
+    },
+  });
+  const {
+    platform: { bookmarks },
+  } = await import("./web");
+  await expect(bookmarks.update("missing", { title: "B" })).rejects.toThrow();
+  await expect(
+    bookmarks.move("a", { parentId: "missing", index: 0 }),
+  ).rejects.toThrow();
+  await expect(
+    bookmarks.move("root", { parentId: "dest", index: 0 }),
+  ).rejects.toThrow();
+  expect(setItem).not.toHaveBeenCalled();
+  await expect(bookmarks.read()).resolves.toEqual(tree);
+  const moved = await bookmarks.move("a", { parentId: "dest", index: 7 });
+  expect(moved).toEqual({ ...item, parentId: "dest", index: 0 });
+  const updated = await bookmarks.update("a", { title: "B" });
+  expect(updated).toEqual({ ...moved, title: "B" });
+  await expect(bookmarks.read()).resolves.toMatchObject([
+    { children: [{ id: "dest", children: [updated] }] },
+  ]);
 });
 
 it("keeps Web bookmarks in session storage and usage in local storage", async () => {
@@ -123,12 +170,20 @@ it("keeps Web bookmarks in session storage and usage in local storage", async ()
       entries: { saved: { score: 1 } },
     });
 
+    await Promise.all([
+      platform.bookmarks.update(bookmark.id, { title: "Edited" }),
+      platform.bookmarks.update(bookmark.id, { url: "https://new.example/" }),
+    ]);
+    expect(await platform.bookmarks.read()).toMatchObject([
+      { children: [{ title: "Edited", url: "https://new.example/" }] },
+    ]);
+    onChange.mockClear();
     await platform.bookmarks.remove(bookmark.id);
     expect(JSON.parse(sessionValues.get("web-bookmarks")!)).toEqual([
       { ...tree[0], children: [] },
     ]);
     expect(onChange).toHaveBeenCalledOnce();
-    await expect(platform.storage.read(usageStorage)).resolves.toEqual({
+    await expect(usageStorage.get()).resolves.toEqual({
       version: 1,
       entries: {},
     });

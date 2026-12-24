@@ -8,7 +8,3 @@ export const STORAGE_KEYS = {
   failedSiteIcons: "site-icon:failed",
   dockSettings: "k001",
 } as const;
-
-export type StorageKey =
-  | (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS]
-  | `wallhaven.${string}.${string}.page-count`;

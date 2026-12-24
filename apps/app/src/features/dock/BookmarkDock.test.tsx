@@ -9,11 +9,12 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { initializeBookmarks, useBookmarksStore } from "../../bookmarks/store";
+import { dockStorage } from "./store";
 import { DockSettings } from "./DockSettings";
 import { BookmarkDock } from "./BookmarkDock";
 import { BookmarkLink } from "../../shared/BookmarkLink";
 import {
-  parseBookmarkUsage,
+  usageStorage,
   recordBookmarkUsage,
   type BookmarkUsage,
 } from "../../bookmarks/bookmark-usage";
@@ -29,7 +30,6 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@platform", () => ({
   platform: {
-    storage: { write: api.saveMode },
     bookmarkUsage: {
       record: api.record,
     },
@@ -59,6 +59,7 @@ const disconnectObserver = vi.fn();
 const preventNavigation = (event: Event) => event.preventDefault();
 beforeEach(() => {
   document.addEventListener("click", preventNavigation);
+  vi.spyOn(window, "open").mockReturnValue(null);
   vi.clearAllMocks();
   availableWidth = 1000;
   itemWidth = 60;
@@ -88,7 +89,8 @@ beforeEach(() => {
       disconnect = disconnectObserver;
     },
   );
-  saved = parseBookmarkUsage(undefined);
+  saved = usageStorage.parse(undefined);
+  vi.spyOn(dockStorage, "set").mockImplementation(api.saveMode);
   api.read.mockImplementation(async () => saved);
   api.subscribeTree.mockImplementation((listener) => {
     onTree = listener;
@@ -286,6 +288,48 @@ describe("bookmark dock integration", () => {
     expect(disconnectObserver).toHaveBeenCalled();
   });
 
+  it("still opens the bookmark if usage storage fails", async () => {
+    saved = recordBookmarkUsage(saved, bookmark, 0);
+    const error = new Error("storage unavailable");
+    api.record.mockRejectedValueOnce(error);
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mount();
+    const dock = await screen.findByRole("navigation");
+    fireEvent.click(dock.querySelector("a")!);
+    await waitFor(() =>
+      expect(window.open).toHaveBeenCalledExactlyOnceWith(
+        bookmark.url,
+        "_parent",
+        "noreferrer",
+      ),
+    );
+    expect(log).toHaveBeenCalledWith("Failed to record bookmark click", error);
+  });
+
+  it("keeps modified clicks and extension links native", async () => {
+    saved = recordBookmarkUsage(saved, bookmark, 0);
+    mount();
+    const dock = await screen.findByRole("navigation");
+    const link = dock.querySelector("a")!;
+    document.removeEventListener("click", preventNavigation);
+    const checkNative = (event: Event) => {
+      expect(event.defaultPrevented).toBe(false);
+      event.preventDefault();
+    };
+    document.addEventListener("click", checkNative);
+    try {
+      fireEvent.click(link, { ctrlKey: true });
+      fireEvent.click(link, { metaKey: true });
+      vi.stubGlobal("__PLATFORM__", "extension");
+      fireEvent.click(link);
+      await Promise.resolve();
+      expect(api.record).toHaveBeenCalledTimes(3);
+      expect(window.open).not.toHaveBeenCalled();
+    } finally {
+      document.removeEventListener("click", checkNative);
+    }
+  });
+
   it("starts hidden, records primary and middle clicks once, and restores persisted ranking", async () => {
     const view = mount();
     await waitFor(() => expect(api.read).toHaveBeenCalled());
@@ -330,16 +374,10 @@ describe("bookmark dock integration", () => {
     expect(titles()).toEqual(["Example", "Other"]);
     fireEvent.change(select, { target: { value: "recent" } });
     expect(titles()).toEqual(["Other", "Example"]);
-    expect(api.saveMode).toHaveBeenCalledWith(
-      expect.objectContaining({ key: "k001" }),
-      { mode: "recent" },
-    );
+    expect(api.saveMode).toHaveBeenCalledWith({ mode: "recent" });
     fireEvent.change(select, { target: { value: "off" } });
     expect(screen.queryByRole("navigation")).toBeNull();
-    expect(api.saveMode).toHaveBeenLastCalledWith(
-      expect.objectContaining({ key: "k001" }),
-      { mode: "off" },
-    );
+    expect(api.saveMode).toHaveBeenLastCalledWith({ mode: "off" });
     fireEvent.change(select, { target: { value: "frequent" } });
     expect(titles()).toEqual(["Example", "Other"]);
   });

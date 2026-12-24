@@ -54,6 +54,7 @@ import {
 import { deleteFolderKeepingContents } from "./folder-deletion";
 import { useBookmarkNavigationStore } from "./bookmark-navigation-store";
 import { useBookmarksStore } from "../../bookmarks/store";
+import { activateBookmark } from "../../bookmarks/activate-bookmark";
 import {
   BookmarkLink,
   BookmarkLabel as NodeLabel,
@@ -540,9 +541,7 @@ function BookmarkNodeCard({
       <BookmarkLink
         ref={handleRef as Ref<HTMLAnchorElement>}
         bookmark={node}
-        onActivate={({ id }) =>
-          useBookmarksStore.getState().recordBookmarkClick(id)
-        }
+        onActivate={activateBookmark}
         icon={<BookmarkPreview bookmark={node} isMergeTarget={isMergeTarget} />}
         labelHidden={isDragging}
       />

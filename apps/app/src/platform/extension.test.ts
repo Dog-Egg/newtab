@@ -1,10 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { searchStorage } from "../features/search/storage";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-beforeEach(() => {
-  vi.resetModules();
-  vi.unstubAllGlobals();
-});
+beforeEach(() => vi.resetModules());
+afterEach(() => vi.unstubAllGlobals());
 
 function createEventMock() {
   return { addListener: vi.fn(), removeListener: vi.fn() };
@@ -175,14 +172,14 @@ describe("extension engine preferences", () => {
       { "search-engine-settings": { selectedEngineId: "bing" } },
       [],
     );
-    const { platform } = await import("./extension");
-    const { read, write } = platform.storage;
-    const settings = await read(searchStorage);
+    vi.stubGlobal("__PLATFORM__", "extension");
+    const { searchStorage } = await import("../features/search/storage");
+    const settings = await searchStorage.get();
     expect(settings.selectedEngineId).toBe("bing");
-    await write(searchStorage, {
+    await searchStorage.set({
       ...settings,
       selectedEngineId: "google",
     });
-    expect((await read(searchStorage)).selectedEngineId).toBe("google");
+    expect((await searchStorage.get()).selectedEngineId).toBe("google");
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { BrowserBookmarkItem } from "../../bookmarks/bookmark-tree";
 import {
-  parseBookmarkUsage,
+  usageStorage,
   recordBookmarkUsage,
 } from "../../bookmarks/bookmark-usage";
 import { rankBookmarks } from "./rank-bookmarks";
@@ -16,7 +16,7 @@ const bookmark = (id: string): BrowserBookmarkItem => ({
 
 describe("Dock bookmark ranking", () => {
   it("ranks recency against frequency, excludes unclicked items and caps at ten", () => {
-    let usage = parseBookmarkUsage(undefined);
+    let usage = usageStorage.parse(undefined);
     const bookmarks = Array.from({ length: 12 }, (_, i) =>
       bookmark(String(i).padStart(2, "0")),
     );
@@ -37,14 +37,14 @@ describe("Dock bookmark ranking", () => {
       "08",
       "09",
     ]);
-    expect(rankBookmarks(bookmarks, parseBookmarkUsage(undefined))).toEqual([]);
+    expect(rankBookmarks(bookmarks, usageStorage.parse(undefined))).toEqual([]);
   });
 
   it("orders very old records and uses the current bookmark details", () => {
     const original = bookmark("a");
     const newer = bookmark("b");
     let usage = recordBookmarkUsage(
-      parseBookmarkUsage(undefined),
+      usageStorage.parse(undefined),
       original,
       week,
     );

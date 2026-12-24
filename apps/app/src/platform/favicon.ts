@@ -1,5 +1,5 @@
 export function getFaviconUrl(pageUrl: string): string | null {
-  if (import.meta.env.MODE !== "extension") return null;
+  if (__PLATFORM__ !== "extension") return null;
 
   try {
     const page = new URL(pageUrl);

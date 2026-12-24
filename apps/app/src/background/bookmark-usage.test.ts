@@ -1,3 +1,4 @@
+import { webStorage } from "@project/storage/adapters";
 import { usageStorage } from "../bookmarks/bookmark-usage";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerBookmarkUsage } from "./bookmark-usage";
@@ -8,9 +9,6 @@ const storage = vi.hoisted(() => ({
   read: vi.fn(),
   save: vi.fn(),
   tree: vi.fn(),
-}));
-vi.mock("../platform/chrome-storage", () => ({
-  chromeStorage: { read: storage.read, write: storage.save },
 }));
 vi.mock("../platform/chrome-bookmarks", () => ({
   getBookmarkTree: storage.tree,
@@ -33,9 +31,12 @@ describe("background bookmark usage", () => {
     let tree: BrowserBookmarkNode[] = [
       { type: "item", id: "a", title: "A", url: "https://a.example/" },
     ];
-    storage.read.mockImplementation(async (key) => {
-      expect(key).toBe(usageStorage);
-      return usageStorage.schema.parse(saved);
+    const area = webStorage("localStorage");
+    vi.spyOn(area, "read").mockImplementation(storage.read);
+    vi.spyOn(area, "write").mockImplementation(storage.save);
+    storage.read.mockImplementation(async (keys) => {
+      expect(keys).toEqual([usageStorage.key]);
+      return { [usageStorage.key]: saved };
     });
     storage.save.mockImplementation(async (_key, value) => {
       saved = value;

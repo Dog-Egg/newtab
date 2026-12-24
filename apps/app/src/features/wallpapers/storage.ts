@@ -1,15 +1,14 @@
-import type { StorageItem } from "../../storage/storage";
+import { storage } from "../../storage/storage";
 import { STORAGE_KEYS } from "../../storage/keys";
-import { platform } from "@platform";
 import { wallpapersSchema, type StoredWallpaper } from "./schema";
 
-let pendingWrite = Promise.resolve();
+export const wallpaperArea = "local";
 
-export const wallpaperStorage = {
+export const wallpaperStorage = storage.define({
   key: STORAGE_KEYS.wallpapers,
-  storage: { extension: "local", web: "localStorage" },
-  schema: wallpapersSchema,
-} satisfies StorageItem;
+  storage: { extension: wallpaperArea, web: "localStorage" },
+  parse: wallpapersSchema.parse,
+});
 
 export function scheduleNext(intervalMs: number | undefined) {
   if (intervalMs === undefined) return;
@@ -22,29 +21,15 @@ export function scheduleNext(intervalMs: number | undefined) {
 export function updateStoredWallpaper(
   update: (current: StoredWallpaper) => Partial<StoredWallpaper> | undefined,
 ) {
-  async function write() {
-    const current = await platform.storage.read(wallpaperStorage);
+  return wallpaperStorage.set((current) => {
     const patch = update(current);
     if (!patch) return;
 
     const { url, overlayOpacity, autoSwitch } = { ...current, ...patch };
-    const next = {
+    return {
       ...(url !== undefined ? { url } : {}),
       overlayOpacity,
       ...(autoSwitch ? { autoSwitch } : {}),
     };
-    await platform.storage.write(wallpaperStorage, next);
-    return next;
-  }
-
-  // Keep read/merge/write atomic across tabs without blocking edits during image requests.
-  if (navigator.locks)
-    return navigator.locks.request(STORAGE_KEYS.wallpapers, write);
-
-  const nextWrite = pendingWrite.then(write);
-  pendingWrite = nextWrite.then(
-    () => {},
-    () => {},
-  );
-  return nextWrite;
+  });
 }
