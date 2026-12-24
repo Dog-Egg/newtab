@@ -6,7 +6,6 @@ import appTailwindConfig from "../tailwind.config.js";
 
 export default defineConfig({
   plugins: [react()],
-  define: { __PLATFORM__: JSON.stringify("web") },
   cacheDir: "../node_modules/.vite-playground",
   server: { port: 5174 },
   css: {
