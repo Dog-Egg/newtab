@@ -1,4 +1,3 @@
-import { STORAGE_KEYS } from "../storage/keys";
 import { useState, type CSSProperties } from "react";
 import * as z from "zod/mini";
 import { getFaviconUrl } from "../platform/favicon";
@@ -45,9 +44,10 @@ function getSiteIconText({ title, url }: { title: string; url: string }) {
   return source.slice(0, 1).toUpperCase();
 }
 
-// 图标加载失败记录仅供本组件使用，不接入应用的统一存储层。
+// 图标加载失败记录仅供本组件使用，存储和键名由缓存自行管理，无需统一管理。
 // 仅在初始化和写入前读取 localStorage，存储不可用时依靠内存缓存避免重复请求。
 class LogoFailureCache {
+  private readonly storageKey = "site-icon:failed";
   // 存储格式为 { 域名: 失败记录时间 }，有效期统一由 ttl 决定。
   private readonly schema = z.record(z.string(), z.number());
   private readonly ttl = 24 * 60 * 60 * 1000;
@@ -60,7 +60,7 @@ class LogoFailureCache {
   private read() {
     try {
       const stored = this.schema.parse(
-        JSON.parse(localStorage.getItem(STORAGE_KEYS.failedSiteIcons) ?? "{}"),
+        JSON.parse(localStorage.getItem(this.storageKey) ?? "{}"),
       );
       for (const [domain, failedAt] of Object.entries(stored)) {
         if (!this.isExpired(failedAt)) {
@@ -100,7 +100,7 @@ class LogoFailureCache {
 
     try {
       localStorage.setItem(
-        STORAGE_KEYS.failedSiteIcons,
+        this.storageKey,
         JSON.stringify(Object.fromEntries(this.failedDomains)),
       );
     } catch {

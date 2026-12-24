@@ -7,7 +7,6 @@ const legacyKeys = {
   webBookmarks: "web-bookmarks",
   bookmarkUsage: "bookmark-usage",
   wallpapers: "wallpapers",
-  failedSiteIcons: "site-icon:failed",
 };
 
 it("preserves existing storage keys and keeps all values unique", () => {
