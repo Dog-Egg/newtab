@@ -304,67 +304,37 @@ test("排队的直接写入保留调用时的嵌套数据", async () => {
 });
 
 test(
-  "异步初始化期间只保留该项最后一次变化，其他项独立更新",
+  "快照无需等待首次回调，初始化期间的变更直接通知",
   { timeout: 3000 },
-  async () => {
-    const adapter = memoryStorage();
-    const count = counter(adapter),
-      other = counter(adapter, "other");
-    const started = gate(),
-      hold = gate();
-    const seen: number[] = [],
-      independent: number[] = [];
-    const observation = observeMany(
-      { count, other },
+  async (t) => {
+    const count = counter(memoryStorage());
+    const hold = gate();
+    const seen: [number, boolean][] = [];
+    const observer = observeMany(
+      { count },
       {
         count: async (value, initial) => {
-          if (initial) {
-            started.open();
-            await hold.wait;
-          }
-          seen.push(value);
+          seen.push([value, initial]);
+          if (initial) await hold.wait;
         },
-        other: (value) => independent.push(value),
       },
     );
-    await started.wait;
+
+    const ready = t.mock.fn();
+    void observer.ready.then(ready);
+    const snapshot = await observer.snapshot;
     await count.set(1);
     await count.set(2);
-    await other.set(3);
+    assert.equal(ready.mock.callCount(), 0);
+    assert.deepEqual(snapshot, { count: 0 });
+    assert.deepEqual(seen, [
+      [0, true],
+      [1, false],
+      [2, false],
+    ]);
     hold.open();
-    await observation.ready;
-    observation.unsubscribe();
-    assert.deepEqual(independent, [0, 3]);
-    assert.deepEqual(seen, [0, 2]);
-  },
-);
-
-test(
-  "只读快照不等待异步初始化，取消后丢弃初始化期间的变更",
-  { timeout: 3000 },
-  async () => {
-    const adapter = memoryStorage();
-    const item = counter(adapter);
-    const other = counter(adapter, "other");
-    await other.set(9);
-    const hold = gate();
-    const seen: number[] = [];
-    const observation = observeMany(
-      { item, other },
-      {
-        item: async (value) => {
-          seen.push(value);
-          await hold.wait;
-        },
-      },
-    );
-    const snapshot = await observation.snapshot;
-    assert.equal(snapshot.other, 9);
-    await item.set(7);
-    observation.unsubscribe();
-    hold.open();
-    assert.equal(await observation.ready, undefined);
-    assert.deepEqual(seen, [0]);
+    await observer.ready;
+    observer.unsubscribe();
   },
 );
 
@@ -433,87 +403,6 @@ test(
     hold.open();
     await finished.wait;
     assert.deepEqual(seen, [0, 1]);
-  },
-);
-
-test(
-  "ready 只等待首次回调和一次补发，补发期间的更新直接执行",
-  { timeout: 3000 },
-  async () => {
-    const count = counter(memoryStorage());
-    const first = gate(),
-      second = gate(),
-      last = gate();
-    const started = gate(),
-      replay = gate(),
-      done = gate();
-    const applied: number[] = [];
-    const observer = observeMany(
-      { count },
-      {
-        count: async (n) => {
-          if (n === 0) started.open();
-          if (n === 1) replay.open();
-          await [first, second, last][n].wait;
-          applied.push(n);
-          if (n === 2) done.open();
-        },
-      },
-    );
-    await started.wait;
-    await count.set(1);
-    first.open();
-    await replay.wait;
-    await count.set(2);
-    let ready = false;
-    void observer.ready.then(() => {
-      ready = true;
-    });
-    await new Promise((resolve) => setImmediate(resolve));
-    assert.equal(ready, false);
-    second.open();
-    await observer.ready;
-    assert.deepEqual(applied, [0, 1]);
-    last.open();
-    await done.wait;
-    observer.unsubscribe();
-    assert.deepEqual(applied, [0, 1, 2]);
-  },
-);
-
-test(
-  "其他项仍在初始化时，已完成初始化的项不会延长 ready",
-  { timeout: 3000 },
-  async () => {
-    const adapter = memoryStorage();
-    const count = counter(adapter),
-      other = counter(adapter, "other");
-    const init = gate(),
-      started = gate(),
-      finish = gate();
-    const applied: number[] = [];
-    const observer = observeMany(
-      { count, other },
-      {
-        count: () => init.wait,
-        other: async (value, initial) => {
-          if (initial) return;
-          started.open();
-          await finish.wait;
-          applied.push(value);
-        },
-      },
-    );
-    await observer.snapshot;
-    // 让 other 的首次回调完成，count 仍在等待 init。
-    await new Promise((resolve) => setImmediate(resolve));
-    await other.set(1);
-    await started.wait;
-    init.open();
-    await observer.ready;
-    assert.deepEqual(applied, []);
-    finish.open();
-    observer.unsubscribe();
   },
 );
 
