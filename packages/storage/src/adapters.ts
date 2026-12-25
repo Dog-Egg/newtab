@@ -1,6 +1,11 @@
 import type { StorageAdapter } from "./storage.ts";
 export { defineStorage, type StorageAdapter } from "./storage.ts";
 
+function logStorage(area: string, operation: string, keys: string | string[]) {
+  const dev = (import.meta as ImportMeta & { env?: { DEV: boolean } }).env?.DEV;
+  if (dev) console.log(`[storage] ${area}.${operation}`, keys);
+}
+
 function readKeys(keys: string[], read: (key: string) => unknown) {
   return Object.fromEntries(keys.map((key) => [key, read(key)]));
 }
@@ -64,6 +69,7 @@ export function webStorage(area: WebArea): StorageAdapter {
   const existing = webAdapters.get(area);
   if (existing) return existing;
   function read(key: string) {
+    logStorage(area, "getItem", key);
     const raw = window[area].getItem(key);
     if (raw === null) return undefined;
     try {
@@ -77,6 +83,7 @@ export function webStorage(area: WebArea): StorageAdapter {
     read: async (keys) => readKeys(keys, read),
     async write(key, value) {
       const storageArea = window[area];
+      logStorage(area, "setItem", key);
       storageArea.setItem(key, JSON.stringify(value));
       // 原生 storage 事件只发给其他文档。
       webChanges.emit({ storageArea, key });
@@ -125,8 +132,14 @@ export function chromeStorage(
   });
   const adapter: StorageAdapter = {
     area: "chrome.storage." + area,
-    read: (keys) => storage.get(keys),
-    write: (key, value) => storage.set({ [key]: value }),
+    read(keys) {
+      logStorage(area, "get", keys);
+      return storage.get(keys);
+    },
+    write(key, value) {
+      logStorage(area, "set", key);
+      return storage.set({ [key]: value });
+    },
     subscribe: (notify) =>
       changes.subscribe((batch) =>
         notify({
