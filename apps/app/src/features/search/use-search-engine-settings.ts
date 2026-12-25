@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { platform } from "@platform";
 import type {
   CustomEngineDraft,
+  SearchEngine,
   StoredSearchEngineSettings,
   UrlSearchEngine,
 } from "./schema";
@@ -17,6 +18,10 @@ import { searchStorage } from "./storage";
 export const useSearchSettingsStore = create<StoredSearchEngineSettings>(
   () => ({}),
 );
+
+function getSelectedEngine(engines: SearchEngine[], id?: string) {
+  return engines.find((engine) => engine.id === id) ?? engines[0];
+}
 
 export function useSearchEngineSettings() {
   const { t } = useTranslation();
@@ -33,9 +38,7 @@ export function useSearchEngineSettings() {
       ),
     [settings, t],
   );
-  const selectedEngine =
-    engines.find((engine) => engine.id === settings.selectedEngineId) ??
-    engines[0];
+  const selectedEngine = getSelectedEngine(engines, settings.selectedEngineId);
 
   async function update(
     apply: (
@@ -112,10 +115,7 @@ export function useSearchEngineSettings() {
         (candidate) => candidate.id !== engine.id,
       );
       if (!fallback) return;
-      const selected =
-        available.find(
-          (candidate) => candidate.id === current.selectedEngineId,
-        ) ?? available[0];
+      const selected = getSelectedEngine(available, current.selectedEngineId);
       return {
         ...current,
         selectedEngineId:

@@ -49,9 +49,10 @@ export function observeMany<D extends Items>(
 
   const snapshot = read();
   const ready = snapshot.then(async (values) => {
-    if (!active) return;
     await Promise.all(
-      names.map((name) => listeners[name]?.(values[name], true)),
+      names.map(async (name) => {
+        if (active) await listeners[name]?.(values[name], true);
+      }),
     );
   });
   void ready.catch(unsubscribe);

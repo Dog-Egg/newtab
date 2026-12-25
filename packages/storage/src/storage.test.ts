@@ -258,20 +258,35 @@ test("批量读取只对失败的区域使用默认值", async (t) => {
   assert.equal(report.mock.callCount(), 1);
 });
 
-test("ready 等待异步初始化，初始化失败时释放监听", async (t) => {
+test("首次回调中取消订阅会跳过尚未开始的回调", async () => {
+  const count = counter(memoryStorage());
+  const observer = observeMany(
+    { first: count, second: count },
+    {
+      first: () => observer.unsubscribe(),
+      second: () => assert.fail("已取消订阅"),
+    },
+  );
+  await observer.ready;
+});
+
+test("首次回调同时出现异步和同步错误时，ready 捕获失败并释放监听", async (t) => {
   const adapter = memoryStorage();
   const stop = t.mock.fn();
   adapter.subscribe = () => stop;
   const observer = observeMany(
-    { count: counter(adapter) },
+    { first: counter(adapter), second: counter(adapter, "other") },
     {
-      count: async () => {
-        throw new Error("initialization failed");
+      first: async () => {
+        throw new Error("async failure");
+      },
+      second: () => {
+        throw new Error("sync failure");
       },
     },
   );
-  await assert.rejects(observer.ready, /initialization failed/);
-  assert.equal(stop.mock.callCount(), 1);
+  await assert.rejects(observer.ready, /failure/);
+  assert.equal(stop.mock.callCount(), 2);
 });
 
 function gate() {

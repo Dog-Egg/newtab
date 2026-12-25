@@ -162,6 +162,23 @@ describe("search input layout", () => {
 });
 
 describe("search engine interaction", () => {
+  it("blocks JavaScript bookmarks on click and keyboard activation", async () => {
+    bookmarkState.bookmarks = [
+      { type: "item", id: "a", title: "Example", url: "JavaScript:void(0)" },
+    ];
+    mount();
+    await ready();
+    const input = screen.getByRole("textbox");
+    fireEvent.change(input, { target: { value: "example" } });
+    const link = await screen.findByRole("link", { name: /Example/ });
+    expect(fireEvent.click(link)).toBe(false);
+    fireEvent.keyDown(input, { key: "Tab" });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await Promise.resolve();
+    expect(window.open).not.toHaveBeenCalled();
+    expect(bookmarkState.recordBookmarkClick).not.toHaveBeenCalled();
+  });
+
   it("records search result clicks, middle clicks and keyboard opens, but not locate actions", async () => {
     bookmarkState.bookmarks = [
       {
@@ -238,7 +255,7 @@ describe("search engine interaction", () => {
     );
   });
 
-  it("keeps engines added by another tab when selecting an engine", async () => {
+  it("preserves engines added since the last read when selecting an engine", async () => {
     mount();
     await ready();
     await openSelector();
