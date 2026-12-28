@@ -42,7 +42,6 @@ export function createPageStructuredData({
   const webpageId = `${pageUrl}#webpage`;
   const imageId = `${pageUrl}#primaryimage`;
   const chromeStoreUrl = cleanUrl(projectConfig.links.stores.chrome);
-  const sameAs = [projectConfig.links.source, chromeStoreUrl];
 
   const graph: Record<string, unknown>[] = [
     {
@@ -88,16 +87,8 @@ export function createPageStructuredData({
       applicationSubCategory: "New tab browser extension",
       operatingSystem: ["Windows", "macOS", "Linux", "ChromeOS"],
       softwareRequirements: "Google Chrome or Microsoft Edge",
-      isAccessibleForFree: true,
       installUrl: chromeStoreUrl,
-      sameAs,
-      offers: {
-        "@type": "Offer",
-        url: chromeStoreUrl,
-        price: "0",
-        priceCurrency: "USD",
-        availability: "https://schema.org/InStock",
-      },
+      sameAs: [chromeStoreUrl],
     });
   }
 

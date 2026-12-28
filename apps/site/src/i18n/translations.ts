@@ -6,19 +6,18 @@ export const translations = {
   en: {
     lang: "en",
     title: `${PRODUCT_NAME} — Start with clarity`,
-    description: `${PRODUCT_NAME} is an open-source browser extension that provides web search and bookmark shortcuts on the new-tab page.`,
+    description:
+      "Search the web and your bookmarks from a new tab. Open bookmark folders and drag bookmarks to reorder them.",
     shareImageAlt: `${PRODUCT_NAME} browser new-tab page`,
     homeLabel: `${PRODUCT_NAME} home`,
     navLabel: "Main navigation",
     nav: {
       features: "Features",
       demo: "Live Demo",
-      openSource: "Open Source",
       download: "Get the extension",
       privacy: "Privacy",
     },
     hero: {
-      badge: "FREE · AD-FREE · OPEN SOURCE",
       line1: "Open a new tab,",
       line2: "Start with clarity.",
       description: `${PRODUCT_NAME} uses your browser bookmarks as site shortcuts. Browse folders, search the web and your bookmarks, and organize them from the new-tab page.`,
@@ -80,13 +79,6 @@ export const translations = {
         ],
       ],
     },
-    source: {
-      label: "OPEN SOURCE",
-      title1: "Fully open source,",
-      title2: "free to modify.",
-      description: `${PRODUCT_NAME} is completely free and open source. You can review the code, suggest changes, and modify it to suit your needs.`,
-      link: "View source code",
-    },
     download: {
       label: "GET THE EXTENSION",
       title1: "Start your next new tab",
@@ -94,25 +86,23 @@ export const translations = {
       description: "Choose your browser and install the extension.",
       storeLabel: "Available for",
     },
-    footerTagline: "An open-source extension for your new tab.",
-    footerNote: "Open-source project.",
+    footerTagline: "A browser extension for your new tab page.",
   },
   es: {
     lang: "es",
     title: `${PRODUCT_NAME} — Todo a mano en cada pestaña`,
-    description: `${PRODUCT_NAME} es una extensión de código abierto para buscar en la web y acceder a tus marcadores al abrir una pestaña.`,
+    description:
+      "Busca en la web y en tus marcadores desde una nueva pestaña. Abre carpetas y arrastra los marcadores para ordenarlos.",
     shareImageAlt: `Nueva pestaña del navegador con ${PRODUCT_NAME}`,
     homeLabel: `Inicio de ${PRODUCT_NAME}`,
     navLabel: "Navegación principal",
     nav: {
       features: "Funciones",
       demo: "Demo",
-      openSource: "Código abierto",
       download: "Instalar",
       privacy: "Privacidad",
     },
     hero: {
-      badge: "GRATIS · SIN ANUNCIOS · CÓDIGO ABIERTO",
       line1: "Nueva pestaña,",
       line2: "todo a mano.",
       description: `${PRODUCT_NAME} convierte tus marcadores en accesos directos. Explora carpetas, busca en la web y en tus marcadores y organízalos sin salir de la nueva pestaña.`,
@@ -179,13 +169,6 @@ export const translations = {
         ],
       ],
     },
-    source: {
-      label: "CÓDIGO ABIERTO",
-      title1: "Código abierto,",
-      title2: "a tu medida.",
-      description: `${PRODUCT_NAME} es gratis y de código abierto. Puedes revisar el código, proponer cambios y adaptarlo a tus necesidades.`,
-      link: "Ver código fuente",
-    },
     download: {
       label: "INSTALAR LA EXTENSIÓN",
       title1: "Abre tu próxima pestaña",
@@ -193,28 +176,28 @@ export const translations = {
       description: "Elige tu navegador e instala la extensión.",
       storeLabel: "Disponible para",
     },
-    footerTagline: "Una extensión de código abierto para tu nueva pestaña.",
-    footerNote: "Proyecto de código abierto.",
+    footerTagline:
+      "Una extensión para la página de nueva pestaña del navegador.",
   },
   zh: {
     lang: "zh-CN",
     title: `${PRODUCT_NAME} — 简单又顺手的新标签页`,
-    description: `${PRODUCT_NAME} 是一个开源浏览器扩展，在新标签页中提供网页搜索和来自浏览器书签的网站快捷入口。`,
+    description:
+      "在新标签页搜索网页和浏览器书签，打开书签文件夹，拖动书签调整顺序。",
     shareImageAlt: `${PRODUCT_NAME} 浏览器新标签页`,
     homeLabel: `${PRODUCT_NAME} 主页`,
     navLabel: "主导航",
     nav: {
-      features: "特色",
+      features: "功能",
       demo: "在线体验",
-      openSource: "开源",
       download: "获取扩展",
       privacy: "隐私政策",
     },
     hero: {
-      badge: "免费 · 无广告 · 开源",
       line1: "打开新标签，",
       line2: "简单又顺手。",
-      description: `${PRODUCT_NAME} 使用现有的浏览器书签作为网站快捷入口。你可以在新标签页中浏览文件夹、搜索网页和书签，并整理书签内容。`,
+      description:
+        "新标签页会显示你的浏览器书签。你可以搜索书签、打开文件夹，也可以拖动书签调整顺序。",
       try: "先体验一下",
       browserCta: {
         chrome: "添加到 Chrome",
@@ -264,13 +247,6 @@ export const translations = {
         ["网页与书签搜索", "在同一个搜索框中搜索网页和浏览器书签。"],
       ],
     },
-    source: {
-      label: "开放源代码",
-      title1: "完全开源，",
-      title2: "可以自由修改。",
-      description: `${PRODUCT_NAME} 完全免费并开放源代码。你可以查看代码、提出建议，也可以按自己的需要修改。`,
-      link: "查看项目源码",
-    },
     download: {
       label: "获取扩展",
       title1: "从下一次打开新标签页",
@@ -278,7 +254,6 @@ export const translations = {
       description: "选择你的浏览器并安装扩展。",
       storeLabel: "适用于",
     },
-    footerTagline: "一个开源的浏览器新标签页扩展。",
-    footerNote: "开源项目。",
+    footerTagline: "一个浏览器新标签页扩展",
   },
 } as const;

@@ -22,7 +22,7 @@ const { pagePath, languageLinks, alternates } = localizedRoutes(locale);
 const privacyUrl = pagePath + "privacy/";
 const appUrl = `/app/index.html?lang=${t.lang}`;
 
-const { source: sourceUrl, stores } = projectConfig.links;
+const { stores } = projectConfig.links;
 const structuredData = createPageStructuredData({
   path: pagePath,
   title: t.title,
@@ -66,8 +66,6 @@ const buttonBase =
       <a class="transition-colors hover:text-brand" href="#demo">{t.nav.demo}</a
       ><a class="transition-colors hover:text-brand" href="#features"
         >{t.nav.features}</a
-      ><a class="transition-colors hover:text-brand" href="#opensource"
-        >{t.nav.openSource}</a
       >
     </nav>
     <div class="flex items-center gap-4 justify-self-end max-sm:gap-2.5">
@@ -92,16 +90,8 @@ const buttonBase =
       >
       </div>
       <div class="relative z-[2] mx-auto max-w-[930px]">
-        <div
-          class="inline-flex items-center gap-2 rounded-full border border-[#ddd9d2] bg-white/70 px-3.5 py-2 font-mono text-[11px] uppercase tracking-[.12em] text-caption shadow-[0_6px_22px_rgba(20,20,20,.04)]"
-        >
-          <span
-            class="size-1.5 rounded-full bg-brand shadow-[0_0_0_4px_#ffebe4]"
-          ></span>
-          {t.hero.badge}
-        </div>
         <h1
-          class="my-7 text-[clamp(50px,6.2vw,94px)] font-normal leading-[.98] tracking-[-.065em]"
+          class="mb-7 text-[clamp(min(11vw,50px),6.2vw,94px)] font-normal leading-[.98] tracking-[-.065em]"
         >
           {t.hero.line1}<br /><em class="not-italic text-brand"
             >{t.hero.line2}</em
@@ -300,45 +290,6 @@ const buttonBase =
     </section>
 
     <section
-      class="grid min-h-[670px] scroll-mt-[76px] grid-cols-2 bg-ink text-white max-md:scroll-mt-[66px] max-md:grid-cols-1"
-      id="opensource"
-    >
-      <div
-        class="relative min-h-[550px] overflow-hidden border-r border-white/10 bg-[radial-gradient(circle_at_center,#30302d_0_2px,transparent_3px)] bg-[size:24px_24px] max-md:min-h-[420px] max-md:border-b max-md:border-r-0 max-sm:min-h-[330px]"
-        aria-hidden="true"
-      >
-        <span
-          class="absolute left-[19%] top-[calc(38%_-_190px)] font-serif text-[380px] font-light leading-none text-brand max-[1199px]:left-[10%] max-[1199px]:top-[calc(38%_-_160px)] max-[1199px]:text-[320px] max-lg:left-[4%] max-lg:top-[calc(38%_-_140px)] max-lg:text-[280px] max-md:left-[8%] max-md:top-[calc(38%_-_150px)] max-md:text-[300px] max-sm:left-[10%] max-sm:top-[calc(38%_-_110px)] max-sm:text-[220px]"
-          >{`{`}</span
-        ><span
-          class="absolute left-1/2 top-1/2 size-[clamp(88px,12vw,115px)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand shadow-[0_0_0_clamp(14px,1.4vw,18px)_rgba(255,79,36,.12)]"
-        ></span><span
-          class="absolute right-[19%] top-[calc(62%_-_190px)] font-serif text-[380px] font-light leading-none text-brand max-[1199px]:right-[10%] max-[1199px]:top-[calc(62%_-_160px)] max-[1199px]:text-[320px] max-lg:right-[4%] max-lg:top-[calc(62%_-_140px)] max-lg:text-[280px] max-md:right-[8%] max-md:top-[calc(62%_-_150px)] max-md:text-[300px] max-sm:right-[10%] max-sm:top-[calc(62%_-_110px)] max-sm:text-[220px]"
-          >{`}`}</span
-        >
-      </div>
-      <div
-        class="flex flex-col justify-center px-[clamp(42px,7vw,110px)] py-20 max-sm:px-6 max-sm:py-[65px]"
-      >
-        <div class:list={[sectionKicker, "border-white/15 text-[#888]"]}>
-          {t.source.label} / 02
-        </div>
-        <h2
-          class="mb-0 mt-[42px] text-[clamp(46px,5vw,72px)] font-normal leading-[1.02] tracking-[-.06em]"
-        >
-          {t.source.title1}<br />{t.source.title2}
-        </h2>
-        <p class="my-7 max-w-[500px] text-[15px] leading-[1.8] text-[#aaa7a2]">
-          {t.source.description}
-        </p>
-        <a
-          class:list={[buttonBase, "self-start bg-white text-ink"]}
-          href={sourceUrl}>{t.source.link} <span>↗</span></a
-        >
-      </div>
-    </section>
-
-    <section
       class:list={[
         gridPaper,
         "relative overflow-hidden px-6 py-[130px] text-center max-sm:px-5 max-sm:py-[90px]",
@@ -348,7 +299,7 @@ const buttonBase =
       <div
         class="inline-flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[.12em] text-caption"
       >
-        {t.download.label} / 03
+        {t.download.label} / 02
       </div>
       <h2
         class="mb-0 mt-[30px] text-[clamp(48px,6vw,82px)] font-normal leading-[1.02] tracking-[-.06em] max-sm:text-[46px]"
@@ -411,16 +362,15 @@ const buttonBase =
     <div
       class="flex flex-wrap items-center gap-x-6 gap-y-2 justify-self-end max-sm:w-full max-sm:justify-start"
     >
-      <a class="hover:text-brand" href={sourceUrl}>GitHub</a><a
+      <a class="hover:text-brand" href={projectConfig.links.source}>GitHub</a>
+      <a class="hover:text-brand" href="#features">{t.nav.features}</a><a
         class="hover:text-brand"
-        href="#features">{t.nav.features}</a
-      ><a class="hover:text-brand" href="#demo">{t.nav.demo}</a><a
-        class="hover:text-brand"
-        href={privacyUrl}>{t.nav.privacy}</a
+        href="#demo">{t.nav.demo}</a
+      ><a class="hover:text-brand" href={privacyUrl}>{t.nav.privacy}</a
       ><LanguageSelect placement="footer" links={languageLinks} />
     </div>
     <small class="col-span-full w-full border-t border-line pt-5 text-[#aaa59e]"
-      >© 2026 {PRODUCT_NAME} · {t.footerNote}</small
+      >© 2026 {PRODUCT_NAME}</small
     >
   </footer>
   <script>
